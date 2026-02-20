@@ -108,7 +108,7 @@ export default function Home() {
                   Privacy &amp; Safety Policy
                 </button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl bg-card border-border">
+              <DialogContent className="max-w-2xl bg-card border-border max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle className="flex items-center gap-2 text-2xl font-bold text-secondary">
                     <ShieldAlert className="h-6 w-6" />

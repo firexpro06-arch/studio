@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Navbar } from "@/components/navbar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -18,16 +18,23 @@ export default function SellPage() {
   const router = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [images, setImages] = useState<string[]>([])
+  const imagesRef = useRef<string[]>([])
 
+  // Keep ref in sync for unmount cleanup
+  useEffect(() => {
+    imagesRef.current = images;
+  }, [images]);
+
+  // Clean up all blob URLs only when the component unmounts
   useEffect(() => {
     return () => {
-      images.forEach(url => {
+      imagesRef.current.forEach(url => {
         if (url.startsWith('blob:')) {
           URL.revokeObjectURL(url);
         }
       });
     };
-  }, [images]);
+  }, []);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || [])
