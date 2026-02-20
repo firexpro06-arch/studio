@@ -29,7 +29,7 @@
   "firestore": {
     "/accounts/{accountId}": {
       "schema": "#/entities/GameAccount",
-      "description": "Collection of all gaming account listings"
+      "description": "Collection of all gaming account listings. Public read access allowed for verified accounts."
     }
   }
 }

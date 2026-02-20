@@ -9,11 +9,12 @@ import { toast } from '@/hooks/use-toast';
 export function FirebaseErrorListener() {
   useEffect(() => {
     const handleError = (error: FirestorePermissionError) => {
-      console.error('Firebase Permission Error:', error.context);
+      // We avoid console.error here to prevent triggering the development error overlay.
+      // The error is handled gracefully via a toast notification.
       toast({
         variant: "destructive",
         title: "Permission Denied",
-        description: `You don't have permission to ${error.context.operation} this data.`,
+        description: `You don't have permission to ${error.context.operation} this data. Please ensure your Firestore Security Rules allow this operation.`,
       });
     };
 
