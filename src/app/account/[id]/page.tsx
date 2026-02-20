@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo } from "react";
@@ -92,7 +91,13 @@ export default function AccountDetailsPage() {
               <div className="grid grid-cols-4 gap-4">
                 {account.images?.map((img, idx) => (
                   <div key={idx} className="relative aspect-video rounded-lg overflow-hidden border border-border cursor-pointer hover:border-primary transition-colors bg-muted">
-                    <Image src={img} alt={`Screenshot ${idx}`} fill className="object-cover" unoptimized />
+                    <Image 
+                      src={img} 
+                      alt={`Screenshot ${idx}`} 
+                      fill 
+                      className="object-cover" 
+                      unoptimized 
+                    />
                   </div>
                 ))}
               </div>

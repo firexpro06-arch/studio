@@ -1,8 +1,7 @@
-
 'use client';
 
 import { useMemo } from "react";
-import { collection, query, orderBy } from "firebase/firestore";
+import { collection, query, where, orderBy } from "firebase/firestore";
 import { useFirestore, useCollection } from "@/firebase";
 import { AccountCard } from "@/components/account-card";
 import { Navbar } from "@/components/navbar";
@@ -21,7 +20,12 @@ export default function Home() {
   const db = useFirestore();
   
   const accountsQuery = useMemo(() => {
-    return query(collection(db, "accounts"), orderBy("createdAt", "desc"));
+    // Only showing verified listings on the homepage as requested
+    return query(
+      collection(db, "accounts"), 
+      where("isVerified", "==", true),
+      orderBy("createdAt", "desc")
+    );
   }, [db]);
 
   const { data: accounts, loading } = useCollection<GameAccount>(accountsQuery);
@@ -71,8 +75,8 @@ export default function Home() {
       <section className="container mx-auto px-4 py-12">
         <div className="flex flex-col md:flex-row justify-between items-end mb-8 gap-4">
           <div>
-            <h2 className="text-3xl font-bold font-headline">Explore Listings</h2>
-            <p className="text-muted-foreground">Find the perfect account for your rank grind</p>
+            <h2 className="text-3xl font-bold font-headline">Verified Marketplace</h2>
+            <p className="text-muted-foreground">Trusted listings vetted by Vijay Gaming</p>
           </div>
         </div>
 
@@ -88,7 +92,7 @@ export default function Home() {
             ))}
             {accounts.length === 0 && (
               <div className="col-span-full text-center py-20 bg-card rounded-2xl border border-dashed border-border">
-                <p className="text-muted-foreground">No listings found. Be the first to sell!</p>
+                <p className="text-muted-foreground">No verified listings available right now. Check back soon!</p>
               </div>
             )}
           </div>
