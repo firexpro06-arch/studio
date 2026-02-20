@@ -1,5 +1,6 @@
 
-export type GameType = 'Free Fire' | 'BGMI';
+export type GameType = 'Free Fire' | 'BGMI' | 'COC' | 'Other Games';
+export type LoginType = 'Facebook Linked' | 'Google Linked' | 'Twitter/VK Linked';
 
 export interface GameAccount {
   id: string;
@@ -14,4 +15,5 @@ export interface GameAccount {
   createdAt: string;
   rank?: string;
   skins?: number;
+  loginType: LoginType;
 }

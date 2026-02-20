@@ -6,7 +6,7 @@ import { ShieldCheck, TrendingUp, Users } from "lucide-react"
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-24">
       <Navbar />
       
       {/* Hero Section */}
@@ -17,7 +17,7 @@ export default function Home() {
             <span className="text-gradient">Fast & Secure</span>
           </h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            The most trusted marketplace for Free Fire and BGMI accounts. 
+            The most trusted marketplace for Free Fire, BGMI, and COC accounts. 
             All deals are handled by certified middlemen.
           </p>
           
@@ -57,10 +57,12 @@ export default function Home() {
             <h2 className="text-3xl font-bold font-headline">Explore Listings</h2>
             <p className="text-muted-foreground">Find the perfect account for your rank grind</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium">All Games</button>
-            <button className="px-4 py-2 rounded-lg bg-card text-foreground text-sm font-medium border border-border">Free Fire</button>
-            <button className="px-4 py-2 rounded-lg bg-card text-foreground text-sm font-medium border border-border">BGMI</button>
+            <button className="px-4 py-2 rounded-lg bg-card text-foreground text-sm font-medium border border-border hover:border-primary transition-colors">Free Fire</button>
+            <button className="px-4 py-2 rounded-lg bg-card text-foreground text-sm font-medium border border-border hover:border-primary transition-colors">BGMI</button>
+            <button className="px-4 py-2 rounded-lg bg-card text-foreground text-sm font-medium border border-border hover:border-primary transition-colors">COC</button>
+            <button className="px-4 py-2 rounded-lg bg-card text-foreground text-sm font-medium border border-border hover:border-primary transition-colors">Others</button>
           </div>
         </div>
 
@@ -90,7 +92,7 @@ export default function Home() {
       <footer className="py-12 border-t border-border mt-12">
         <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
           <p>© 2024 GameSwap Zone. All rights reserved.</p>
-          <p className="mt-2">Disclaimer: We are not affiliated with Garena or Krafton.</p>
+          <p className="mt-2">Disclaimer: We are not affiliated with Garena, Krafton or Supercell.</p>
         </div>
       </footer>
     </div>

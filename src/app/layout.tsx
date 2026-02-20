@@ -2,10 +2,11 @@
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
+import { FloatingWhatsApp } from "@/components/floating-whatsapp"
 
 export const metadata: Metadata = {
   title: 'GameSwap Zone | Premium Game Account Marketplace',
-  description: 'The safest marketplace to buy and sell Free Fire and BGMI accounts with certified middleman support.',
+  description: 'The safest marketplace to buy and sell Free Fire, BGMI, and COC accounts with certified middleman support.',
 };
 
 export default function RootLayout({
@@ -23,6 +24,7 @@ export default function RootLayout({
       <body className="font-body antialiased selection:bg-primary selection:text-primary-foreground">
         {children}
         <Toaster />
+        <FloatingWhatsApp />
       </body>
     </html>
   );

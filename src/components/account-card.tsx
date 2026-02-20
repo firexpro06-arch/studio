@@ -3,7 +3,7 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { BadgeCheck, Zap } from "lucide-react"
+import { BadgeCheck, Key, MessageCircle } from "lucide-react"
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -14,9 +14,17 @@ interface AccountCardProps {
 }
 
 export function AccountCard({ account }: AccountCardProps) {
+  const handleWhatsAppClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const message = `Hi, I'm interested in the "${account.title}" (${account.gameName}) listing for ₹${account.price}. Is it still available?`;
+    const url = `https://wa.me/919373277989?text=${encodeURIComponent(message)}`;
+    window.open(url, "_blank");
+  };
+
   return (
     <Link href={`/account/${account.id}`}>
-      <Card className="group relative overflow-hidden transition-all hover:scale-[1.02] hover:shadow-xl hover:shadow-primary/10 gaming-card-gradient">
+      <Card className="group relative h-full flex flex-col overflow-hidden transition-all hover:scale-[1.02] hover:shadow-xl hover:shadow-primary/10 gaming-card-gradient">
         <CardHeader className="p-0">
           <div className="relative aspect-video w-full overflow-hidden">
             <Image
@@ -26,12 +34,12 @@ export function AccountCard({ account }: AccountCardProps) {
               className="object-cover transition-transform group-hover:scale-110"
               data-ai-hint="gaming screenshot"
             />
-            <div className="absolute top-2 left-2 flex gap-2">
-              <Badge className="bg-background/80 backdrop-blur-sm text-foreground">
+            <div className="absolute top-2 left-2 flex flex-col gap-2">
+              <Badge className="bg-background/80 backdrop-blur-sm text-foreground w-fit">
                 {account.gameName}
               </Badge>
               {account.isVerified && (
-                <Badge className="bg-primary text-primary-foreground flex gap-1 items-center">
+                <Badge className="bg-primary text-primary-foreground flex gap-1 items-center w-fit">
                   <BadgeCheck className="h-3 w-3" />
                   1000% Verified
                 </Badge>
@@ -44,21 +52,36 @@ export function AccountCard({ account }: AccountCardProps) {
             </div>
           </div>
         </CardHeader>
-        <CardContent className="p-4 space-y-2">
-          <h3 className="font-bold text-lg line-clamp-1 group-hover:text-primary transition-colors">
+        <CardContent className="p-4 flex-grow space-y-3">
+          <h3 className="font-bold text-lg line-clamp-2 group-hover:text-primary transition-colors min-h-[3.5rem]">
             {account.title}
           </h3>
-          <div className="flex justify-between items-center text-sm text-muted-foreground">
-            <span>Rank: {account.rank || "Unranked"}</span>
-            <span>{account.skins || 0}+ Skins</span>
+          <div className="flex flex-col gap-2">
+            <div className="flex justify-between items-center text-xs text-muted-foreground">
+              <span>Rank: {account.rank || "Unranked"}</span>
+              <span>{account.skins || 0}+ Skins</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-secondary">
+              <Key className="h-3 w-3" />
+              {account.loginType}
+            </div>
           </div>
         </CardContent>
-        <CardFooter className="p-4 pt-0 flex items-center justify-between">
-          <div className="text-xl font-bold text-primary">
-            ₹{account.price.toLocaleString()}
+        <CardFooter className="p-4 pt-0 flex flex-col gap-3">
+          <div className="flex items-center justify-between w-full">
+            <div className="text-xl font-bold text-primary">
+              ₹{account.price.toLocaleString()}
+            </div>
+            <Badge variant="outline" className="border-primary/50 text-[10px]">
+              View Details
+            </Badge>
           </div>
-          <Button size="sm" variant="outline" className="border-primary/50 hover:bg-primary/10">
-            View Details
+          <Button 
+            onClick={handleWhatsAppClick}
+            className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white text-xs font-bold gap-2"
+          >
+            <MessageCircle className="h-4 w-4" />
+            Chat on WhatsApp
           </Button>
         </CardFooter>
       </Card>

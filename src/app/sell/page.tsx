@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ImagePlus, ShieldCheck, Info, CheckCircle2 } from "lucide-react"
+import { ImagePlus, ShieldCheck, Info, CheckCircle2, X } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 
@@ -19,19 +19,22 @@ export default function SellPage() {
   const [images, setImages] = useState<string[]>([])
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // In a real app, this would handle file uploads to a storage bucket
-    // For this demo, we'll just simulate adding placeholders
-    if (images.length >= 5) {
+    if (images.length >= 10) {
       toast({
         title: "Limit reached",
-        description: "You can upload up to 5 images.",
+        description: "You can upload up to 10 images.",
         variant: "destructive"
       })
       return
     }
     
-    // Simulate a delay
-    setImages([...images, `https://picsum.photos/seed/${Math.random()}/600/400`])
+    // Simulate a delay and add a placeholder
+    const newImage = `https://picsum.photos/seed/${Math.random()}/600/400`;
+    setImages([...images, newImage]);
+  }
+
+  const removeImage = (index: number) => {
+    setImages(images.filter((_, i) => i !== index));
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -74,6 +77,8 @@ export default function SellPage() {
                         <SelectContent>
                           <SelectItem value="ff">Free Fire</SelectItem>
                           <SelectItem value="bgmi">BGMI</SelectItem>
+                          <SelectItem value="coc">COC (Clash of Clans)</SelectItem>
+                          <SelectItem value="other">Other Games</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -83,9 +88,24 @@ export default function SellPage() {
                     </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="title">Listing Title</Label>
-                    <Input id="title" placeholder="e.g. Level 72 FF Account with Evo Skins" required className="bg-background" />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="title">Listing Title</Label>
+                      <Input id="title" placeholder="e.g. Level 72 FF Account" required className="bg-background" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="loginType">Account Login Type</Label>
+                      <Select required>
+                        <SelectTrigger className="bg-background">
+                          <SelectValue placeholder="Select login type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="fb">Facebook Linked</SelectItem>
+                          <SelectItem value="google">Google Linked</SelectItem>
+                          <SelectItem value="twitter">Twitter/VK Linked</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -110,14 +130,21 @@ export default function SellPage() {
                   </div>
 
                   <div className="space-y-4">
-                    <Label>Screenshots (Max 5)</Label>
+                    <Label>Screenshots (Max 10)</Label>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
                       {images.map((src, idx) => (
-                        <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-border">
+                        <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-border group">
                           <img src={src} alt={`Preview ${idx}`} className="w-full h-full object-cover" />
+                          <button 
+                            type="button"
+                            onClick={() => removeImage(idx)}
+                            className="absolute top-1 right-1 bg-destructive p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <X className="h-3 w-3 text-white" />
+                          </button>
                         </div>
                       ))}
-                      {images.length < 5 && (
+                      {images.length < 10 && (
                         <label className="aspect-square flex flex-col items-center justify-center border-2 border-dashed border-primary/30 rounded-lg cursor-pointer hover:bg-primary/5 transition-colors">
                           <ImagePlus className="h-6 w-6 text-primary mb-1" />
                           <span className="text-[10px] uppercase font-bold text-muted-foreground">Add Image</span>
@@ -156,27 +183,6 @@ export default function SellPage() {
                   <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                   <p>All deals must be processed via our Official Middleman.</p>
                 </div>
-                <div className="flex gap-3">
-                  <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                  <p>Never share your login credentials directly with the buyer.</p>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="h-fit">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <Info className="h-5 w-5 text-secondary" />
-                  Need Help?
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground mb-4">
-                  If you are having trouble listing your account, contact our support team on WhatsApp.
-                </p>
-                <Button variant="outline" className="w-full border-secondary text-secondary hover:bg-secondary/10">
-                  Contact Support
-                </Button>
               </CardContent>
             </Card>
           </div>

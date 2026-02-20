@@ -18,7 +18,8 @@ export const MOCK_ACCOUNTS: GameAccount[] = [
     sellerName: 'LegendGamer99',
     createdAt: '2024-03-20T10:00:00Z',
     rank: 'Grandmaster',
-    skins: 150
+    skins: 150,
+    loginType: 'Facebook Linked'
   },
   {
     id: '2',
@@ -35,38 +36,41 @@ export const MOCK_ACCOUNTS: GameAccount[] = [
     sellerName: 'ProTraders',
     createdAt: '2024-03-19T15:30:00Z',
     rank: 'Ace Master',
-    skins: 200
+    skins: 200,
+    loginType: 'Google Linked'
   },
   {
     id: '3',
-    gameName: 'Free Fire',
-    title: 'Level 65 Account with Evo Guns',
-    price: 2500,
-    level: 65,
+    gameName: 'COC',
+    title: 'TH15 Max Defense + Hero Skins',
+    price: 15000,
+    level: 220,
     isVerified: true,
     images: [
-      PlaceHolderImages[2].imageUrl,
+      PlaceHolderImages[4].imageUrl,
     ],
-    description: 'Decent account with AK Dragon Max and MP40 Cobra Max. Good for competitive play.',
-    sellerName: 'FireBoy',
-    createdAt: '2024-03-21T08:00:00Z',
-    rank: 'Heroic',
-    skins: 85
+    description: 'Town Hall 15 with maximum defenses. All heroes are max level for this TH. 3000+ War Stars.',
+    sellerName: 'ClashKing',
+    createdAt: '2024-03-21T09:00:00Z',
+    rank: 'Legend League',
+    skins: 45,
+    loginType: 'Google Linked'
   },
   {
     id: '4',
-    gameName: 'BGMI',
-    title: 'Mythic Fashion Account',
-    price: 8000,
-    level: 75,
+    gameName: 'Other Games',
+    title: 'Genshin Impact AR 55 Account',
+    price: 6000,
+    level: 55,
     isVerified: true,
     images: [
-      PlaceHolderImages[3].imageUrl,
+      PlaceHolderImages[0].imageUrl,
     ],
-    description: '35+ Mythic items, Pharaoh Suit Level 4. Best for collectors.',
-    sellerName: 'RoyalGaming',
+    description: 'AR 55 Genshin account with Raiden Shogun, Nahida, and several 5-star weapons.',
+    sellerName: 'AnimeLover',
     createdAt: '2024-03-18T12:00:00Z',
-    rank: 'Crown',
-    skins: 310
+    rank: 'World Level 8',
+    skins: 12,
+    loginType: 'Twitter/VK Linked'
   }
 ];
