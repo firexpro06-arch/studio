@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Navbar } from "@/components/navbar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -18,6 +18,17 @@ export default function SellPage() {
   const router = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [images, setImages] = useState<string[]>([])
+
+  // Cleanup object URLs to avoid memory leaks
+  useEffect(() => {
+    return () => {
+      images.forEach(url => {
+        if (url.startsWith('blob:')) {
+          URL.revokeObjectURL(url);
+        }
+      });
+    };
+  }, [images]);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || [])
@@ -45,12 +56,8 @@ export default function SellPage() {
       })
     }
 
-    // In a real application, we would use URL.createObjectURL(file) 
-    // or upload them to a storage service. For this prototype, 
-    // we generate high-quality placeholder URLs to represent the selection.
-    const newPreviews = filesToProcess.map((_, i) => 
-      `https://picsum.photos/seed/${Math.random() + i}/600/400`
-    )
+    // Generate real preview URLs using URL.createObjectURL
+    const newPreviews = filesToProcess.map((file) => URL.createObjectURL(file))
     
     setImages(prev => [...prev, ...newPreviews])
     
@@ -59,6 +66,10 @@ export default function SellPage() {
   }
 
   const removeImage = (index: number) => {
+    const urlToRemove = images[index];
+    if (urlToRemove.startsWith('blob:')) {
+      URL.revokeObjectURL(urlToRemove);
+    }
     setImages(images.filter((_, i) => i !== index))
   }
 
@@ -167,7 +178,7 @@ export default function SellPage() {
                             alt={`Preview ${idx}`} 
                             fill 
                             className="object-cover"
-                            data-ai-hint="gaming screenshot"
+                            unoptimized // Required for blob URLs as Next.js can't optimize them server-side
                           />
                           <button 
                             type="button"
