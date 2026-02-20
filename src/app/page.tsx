@@ -1,7 +1,7 @@
 import { MOCK_ACCOUNTS } from "@/lib/mock-data"
 import { AccountCard } from "@/components/account-card"
 import { Navbar } from "@/components/navbar"
-import { ShieldCheck, TrendingUp, Users, ShieldAlert } from "lucide-react"
+import { ShieldCheck, TrendingUp, Users, ShieldAlert, Instagram, Youtube } from "lucide-react"
 import {
   Dialog,
   DialogContent,
@@ -98,6 +98,27 @@ export default function Home() {
       
       <footer className="py-12 border-t border-border mt-12">
         <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
+          <div className="flex justify-center gap-6 mb-6">
+            <a 
+              href="https://www.instagram.com/vijay_izumi/" 
+              target="_blank" 
+              rel="noopener noreferrer" 
+              className="p-2 rounded-full bg-muted hover:bg-primary hover:text-primary-foreground transition-all duration-300"
+              title="Follow on Instagram"
+            >
+              <Instagram className="h-5 w-5" />
+            </a>
+            <a 
+              href="https://www.youtube.com/@VIJAY_IZUMI" 
+              target="_blank" 
+              rel="noopener noreferrer" 
+              className="p-2 rounded-full bg-muted hover:bg-destructive hover:text-white transition-all duration-300"
+              title="Subscribe on YouTube"
+            >
+              <Youtube className="h-5 w-5" />
+            </a>
+          </div>
+          
           <p>© 2024 GameSwap Zone. All rights reserved.</p>
           <p className="mt-2">Disclaimer: We are not affiliated with Garena, Krafton or Supercell.</p>
           
