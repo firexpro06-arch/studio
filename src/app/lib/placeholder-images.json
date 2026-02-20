@@ -1,0 +1,35 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "ff-account-1",
+      "description": "Free Fire High Level Account",
+      "imageUrl": "https://picsum.photos/seed/ff1/600/400",
+      "imageHint": "gaming fire"
+    },
+    {
+      "id": "bgmi-account-1",
+      "description": "BGMI Conqueror Account",
+      "imageUrl": "https://picsum.photos/seed/bgmi1/600/400",
+      "imageHint": "battlegrounds mobile"
+    },
+    {
+      "id": "ff-account-2",
+      "description": "Free Fire Rare Skins",
+      "imageUrl": "https://picsum.photos/seed/ff2/600/400",
+      "imageHint": "gaming soldier"
+    },
+    {
+      "id": "bgmi-account-2",
+      "description": "BGMI Skin Showcase",
+      "imageUrl": "https://picsum.photos/seed/bgmi2/600/400",
+      "imageHint": "gaming outfit"
+    },
+    {
+      "id": "hero-bg",
+      "description": "Gaming Background Hero",
+      "imageUrl": "https://picsum.photos/seed/hero/1200/600",
+      "imageHint": "esports arena"
+    }
+  ]
+}
