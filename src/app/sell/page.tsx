@@ -9,9 +9,10 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ImagePlus, ShieldCheck, Info, CheckCircle2, X } from "lucide-react"
+import { ImagePlus, ShieldCheck, CheckCircle2, X } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
+import Image from "next/image"
 
 export default function SellPage() {
   const router = useRouter()
@@ -19,22 +20,46 @@ export default function SellPage() {
   const [images, setImages] = useState<string[]>([])
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (images.length >= 10) {
+    const files = Array.from(e.target.files || [])
+    if (files.length === 0) return
+
+    const currentCount = images.length
+    const remainingSlots = 10 - currentCount
+    
+    if (remainingSlots <= 0) {
       toast({
         title: "Limit reached",
-        description: "You can upload up to 10 images.",
+        description: "You already have 10 images uploaded.",
         variant: "destructive"
       })
       return
     }
+
+    const filesToProcess = files.slice(0, remainingSlots)
     
-    // Simulate a delay and add a placeholder
-    const newImage = `https://picsum.photos/seed/${Math.random()}/600/400`;
-    setImages([...images, newImage]);
+    if (files.length > remainingSlots) {
+      toast({
+        title: "Limit exceeded",
+        description: `Only ${remainingSlots} images were added. Maximum limit is 10 images.`,
+        variant: "destructive"
+      })
+    }
+
+    // In a real application, we would use URL.createObjectURL(file) 
+    // or upload them to a storage service. For this prototype, 
+    // we generate high-quality placeholder URLs to represent the selection.
+    const newPreviews = filesToProcess.map((_, i) => 
+      `https://picsum.photos/seed/${Math.random() + i}/600/400`
+    )
+    
+    setImages(prev => [...prev, ...newPreviews])
+    
+    // Clear the input so the same files can be re-selected if removed
+    e.target.value = ""
   }
 
   const removeImage = (index: number) => {
-    setImages(images.filter((_, i) => i !== index));
+    setImages(images.filter((_, i) => i !== index))
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -130,15 +155,24 @@ export default function SellPage() {
                   </div>
 
                   <div className="space-y-4">
-                    <Label>Screenshots (Max 10)</Label>
+                    <div className="flex justify-between items-center">
+                      <Label>Account Screenshots ({images.length}/10)</Label>
+                      <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Select multiple images at once</span>
+                    </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
                       {images.map((src, idx) => (
                         <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-border group">
-                          <img src={src} alt={`Preview ${idx}`} className="w-full h-full object-cover" />
+                          <Image 
+                            src={src} 
+                            alt={`Preview ${idx}`} 
+                            fill 
+                            className="object-cover"
+                            data-ai-hint="gaming screenshot"
+                          />
                           <button 
                             type="button"
                             onClick={() => removeImage(idx)}
-                            className="absolute top-1 right-1 bg-destructive p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="absolute top-1 right-1 bg-destructive/90 hover:bg-destructive p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity z-10"
                           >
                             <X className="h-3 w-3 text-white" />
                           </button>
@@ -147,8 +181,14 @@ export default function SellPage() {
                       {images.length < 10 && (
                         <label className="aspect-square flex flex-col items-center justify-center border-2 border-dashed border-primary/30 rounded-lg cursor-pointer hover:bg-primary/5 transition-colors">
                           <ImagePlus className="h-6 w-6 text-primary mb-1" />
-                          <span className="text-[10px] uppercase font-bold text-muted-foreground">Add Image</span>
-                          <input type="file" className="hidden" accept="image/*" onChange={handleImageChange} />
+                          <span className="text-[10px] uppercase font-bold text-muted-foreground">Add Images</span>
+                          <input 
+                            type="file" 
+                            className="hidden" 
+                            accept="image/*" 
+                            multiple 
+                            onChange={handleImageChange} 
+                          />
                         </label>
                       )}
                     </div>
