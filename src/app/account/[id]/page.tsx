@@ -1,18 +1,46 @@
 
-import Image from "next/image"
-import { notFound } from "next/navigation"
-import { MOCK_ACCOUNTS } from "@/lib/mock-data"
-import { Navbar } from "@/components/navbar"
-import { WhatsAppButton } from "@/components/whatsapp-button"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent } from "@/components/ui/card"
-import { BadgeCheck, Calendar, ShieldCheck, User, Star, Gamepad2, Trophy, Eye } from "lucide-react"
+'use client';
 
-export default async function AccountDetailsPage({ params }: { params: { id: string } }) {
-  const account = MOCK_ACCOUNTS.find(a => a.id === params.id)
+import { useMemo } from "react";
+import Image from "next/image";
+import { doc } from "firebase/firestore";
+import { useFirestore, useDoc } from "@/firebase";
+import { Navbar } from "@/components/navbar";
+import { WhatsAppButton } from "@/components/whatsapp-button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { BadgeCheck, Calendar, ShieldCheck, User, Star, Gamepad2, Trophy, Eye, Loader2 } from "lucide-react";
+import { useParams } from "next/navigation";
+import { GameAccount } from "@/types";
+
+export default function AccountDetailsPage() {
+  const params = useParams();
+  const id = params.id as string;
+  const db = useFirestore();
+
+  const accountRef = useMemo(() => {
+    if (!db || !id) return null;
+    return doc(db, "accounts", id);
+  }, [db, id]);
+
+  const { data: account, loading } = useDoc<GameAccount>(accountRef);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-12 w-12 text-primary animate-spin" />
+      </div>
+    );
+  }
 
   if (!account) {
-    notFound()
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
+        <h1 className="text-2xl font-bold">Listing Not Found</h1>
+        <p className="text-muted-foreground">This account may have been sold or removed.</p>
+        <WhatsAppButton variant="outline" className="w-auto px-8" />
+      </div>
+    );
   }
 
   return (
@@ -40,27 +68,31 @@ export default async function AccountDetailsPage({ params }: { params: { id: str
                 {account.title}
               </h1>
               <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-                <span className="flex items-center gap-1.5"><Calendar className="h-4 w-4" /> Posted 2 days ago</span>
-                <span className="flex items-center gap-1.5"><Eye className="h-4 w-4" /> 245 Views</span>
+                <span className="flex items-center gap-1.5"><Calendar className="h-4 w-4" /> Listing Active</span>
+                <span className="flex items-center gap-1.5"><Eye className="h-4 w-4" /> Verified Post</span>
               </div>
             </div>
 
-            {/* Gallery Placeholder - In a real app this would be a slider */}
+            {/* Gallery */}
             <div className="space-y-4">
-              <div className="relative aspect-video rounded-2xl overflow-hidden border border-border shadow-2xl">
-                <Image 
-                  src={account.images[0]} 
-                  alt={account.title} 
-                  fill 
-                  className="object-cover"
-                  priority
-                  data-ai-hint="gaming high res"
-                />
+              <div className="relative aspect-video rounded-2xl overflow-hidden border border-border shadow-2xl bg-muted">
+                {account.images && account.images.length > 0 ? (
+                  <Image 
+                    src={account.images[0]} 
+                    alt={account.title} 
+                    fill 
+                    className="object-cover"
+                    priority
+                    unoptimized
+                  />
+                ) : (
+                  <div className="flex items-center justify-center h-full text-muted-foreground">No Preview Available</div>
+                )}
               </div>
               <div className="grid grid-cols-4 gap-4">
-                {account.images.map((img, idx) => (
-                  <div key={idx} className="relative aspect-video rounded-lg overflow-hidden border border-border cursor-pointer hover:border-primary transition-colors">
-                    <Image src={img} alt={`Screenshot ${idx}`} fill className="object-cover" />
+                {account.images?.map((img, idx) => (
+                  <div key={idx} className="relative aspect-video rounded-lg overflow-hidden border border-border cursor-pointer hover:border-primary transition-colors bg-muted">
+                    <Image src={img} alt={`Screenshot ${idx}`} fill className="object-cover" unoptimized />
                   </div>
                 ))}
               </div>
@@ -88,8 +120,8 @@ export default async function AccountDetailsPage({ params }: { params: { id: str
                     <div className="text-xl font-bold">{account.rank || "N/A"}</div>
                   </div>
                   <div className="bg-card p-4 rounded-xl text-center">
-                    <div className="text-muted-foreground text-xs uppercase font-bold mb-1">Skins</div>
-                    <div className="text-xl font-bold">{account.skins || 0}+</div>
+                    <div className="text-muted-foreground text-xs uppercase font-bold mb-1">Login</div>
+                    <div className="text-[10px] font-bold uppercase truncate">{account.loginType}</div>
                   </div>
                   <div className="bg-card p-4 rounded-xl text-center">
                     <div className="text-muted-foreground text-xs uppercase font-bold mb-1">Safety</div>
@@ -111,7 +143,7 @@ export default async function AccountDetailsPage({ params }: { params: { id: str
 
                 <div className="space-y-3 pt-4">
                   <WhatsAppButton 
-                    message={`Hi, I'm interested in the "${account.title}" (${account.gameName}) listing. Is it available?`}
+                    message={`Hi, I'm interested in the "${account.title}" (${account.gameName}) listing. Is it available? ID: ${id}`}
                   />
                   <p className="text-[10px] text-center text-muted-foreground uppercase tracking-wider font-bold">
                     Official Middleman Deal Supported
@@ -131,13 +163,9 @@ export default async function AccountDetailsPage({ params }: { params: { id: str
                         <Star className="h-3 w-3 fill-primary text-primary" />
                         <Star className="h-3 w-3 fill-primary text-primary" />
                         <Star className="h-3 w-3 fill-primary text-primary" />
-                        <span className="text-[10px] text-muted-foreground ml-1">5.0 (12 sales)</span>
+                        <span className="text-[10px] text-muted-foreground ml-1">Verified Seller</span>
                       </div>
                     </div>
-                  </div>
-                  <div className="bg-primary/10 rounded-lg p-3 text-xs border border-primary/20 flex gap-2">
-                    <Gamepad2 className="h-4 w-4 text-primary shrink-0" />
-                    <span>This seller has successfully completed 10+ middleman deals on this site.</span>
                   </div>
                 </div>
               </CardContent>
@@ -155,11 +183,7 @@ export default async function AccountDetailsPage({ params }: { params: { id: str
                 </li>
                 <li className="flex gap-2">
                   <div className="h-1.5 w-1.5 rounded-full bg-secondary mt-1.5 shrink-0" />
-                  Change the password immediately after purchase.
-                </li>
-                <li className="flex gap-2">
-                  <div className="h-1.5 w-1.5 rounded-full bg-secondary mt-1.5 shrink-0" />
-                  Request "Full Access" (Email & Game account).
+                  Change passwords immediately after deal completion.
                 </li>
               </ul>
             </div>
@@ -168,5 +192,5 @@ export default async function AccountDetailsPage({ params }: { params: { id: str
         </div>
       </main>
     </div>
-  )
+  );
 }

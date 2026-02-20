@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useRef } from "react"
 import { collection, addDoc, serverTimestamp } from "firebase/firestore"
 import { signInWithPopup, GoogleAuthProvider } from "firebase/auth"
 import { useFirestore, useAuth, useUser } from "@/firebase"
@@ -27,20 +27,8 @@ export default function SellPage() {
   const { user, loading: authLoading } = useUser()
   
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [images, setImages] = useState<string[]>([])
-  const imagesRef = useRef<string[]>([])
-
-  useEffect(() => {
-    imagesRef.current = images;
-  }, [images]);
-
-  useEffect(() => {
-    return () => {
-      imagesRef.current.forEach(url => {
-        if (url.startsWith('blob:')) URL.revokeObjectURL(url);
-      });
-    };
-  }, []);
+  const [imageFiles, setImageFiles] = useState<File[]>([])
+  const [previews, setPreviews] = useState<string[]>([])
 
   const handleLogin = async () => {
     try {
@@ -55,7 +43,7 @@ export default function SellPage() {
     const files = Array.from(e.target.files || [])
     if (files.length === 0) return
 
-    const currentCount = images.length
+    const currentCount = imageFiles.length
     const remainingSlots = 10 - currentCount
     
     if (remainingSlots <= 0) {
@@ -64,16 +52,31 @@ export default function SellPage() {
     }
 
     const filesToProcess = files.slice(0, remainingSlots)
+    
+    // Add to actual file list for processing
+    setImageFiles(prev => [...prev, ...filesToProcess])
+    
+    // Create temporary blob previews
     const newPreviews = filesToProcess.map((file) => URL.createObjectURL(file))
-    setImages(prev => [...prev, ...newPreviews])
+    setPreviews(prev => [...prev, ...newPreviews])
+    
     e.target.value = ""
   }
 
   const removeImage = (index: number) => {
-    const urlToRemove = images[index];
-    if (urlToRemove.startsWith('blob:')) URL.revokeObjectURL(urlToRemove);
-    setImages(images.filter((_, i) => i !== index))
+    URL.revokeObjectURL(previews[index])
+    setPreviews(prev => prev.filter((_, i) => i !== index))
+    setImageFiles(prev => prev.filter((_, i) => i !== index))
   }
+
+  const fileToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = error => reject(error);
+    });
+  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -82,38 +85,52 @@ export default function SellPage() {
       return;
     }
 
+    if (imageFiles.length === 0) {
+      toast({ title: "Images required", description: "Please upload at least one screenshot.", variant: "destructive" });
+      return;
+    }
+
     setIsSubmitting(true)
     const formData = new FormData(e.currentTarget);
     
-    const accountData = {
-      gameName: formData.get('game') as string,
-      title: formData.get('title') as string,
-      price: Number(formData.get('price')),
-      level: Number(formData.get('level')),
-      rank: formData.get('rank') as string,
-      loginType: formData.get('loginType') as string,
-      description: formData.get('description') as string,
-      images: images, // In a real app, upload these to an image service first
-      sellerName: user.displayName || "Anonymous Seller",
-      sellerId: user.uid,
-      isVerified: false,
-      createdAt: serverTimestamp(),
-    };
+    try {
+      // Convert all selected files to Base64 strings for free plan storage
+      const base64Images = await Promise.all(imageFiles.map(file => fileToBase64(file)));
 
-    addDoc(collection(db, "accounts"), accountData)
-      .then(() => {
-        toast({ title: "Listing created!", description: "Your account is now live in the marketplace." });
-        router.push("/");
-      })
-      .catch(async (error) => {
-        const permissionError = new FirestorePermissionError({
-          path: 'accounts',
-          operation: 'create',
-          requestResourceData: accountData,
+      const accountData = {
+        gameName: formData.get('game') as string,
+        title: formData.get('title') as string,
+        price: Number(formData.get('price')),
+        level: Number(formData.get('level')),
+        rank: formData.get('rank') as string,
+        loginType: formData.get('loginType') as string,
+        description: formData.get('description') as string,
+        images: base64Images, 
+        sellerName: user.displayName || "Anonymous Seller",
+        sellerId: user.uid,
+        isVerified: false,
+        createdAt: serverTimestamp(),
+      };
+
+      addDoc(collection(db, "accounts"), accountData)
+        .then(() => {
+          toast({ title: "Listing created!", description: "Your account is now live in the marketplace." });
+          router.push("/");
+        })
+        .catch(async (error) => {
+          const permissionError = new FirestorePermissionError({
+            path: 'accounts',
+            operation: 'create',
+            requestResourceData: accountData,
+          });
+          errorEmitter.emit('permission-error', permissionError);
+          setIsSubmitting(false);
         });
-        errorEmitter.emit('permission-error', permissionError);
-        setIsSubmitting(false);
-      });
+    } catch (err) {
+      console.error("Image processing error:", err);
+      toast({ title: "Error", description: "Failed to process images.", variant: "destructive" });
+      setIsSubmitting(false);
+    }
   }
 
   if (authLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>
@@ -195,15 +212,15 @@ export default function SellPage() {
                       <Textarea name="description" placeholder="Describe skins, items, etc..." className="min-h-[120px] bg-background" required />
                     </div>
                     <div className="space-y-4">
-                      <Label>Account Screenshots ({images.length}/10)</Label>
+                      <Label>Account Screenshots ({previews.length}/10)</Label>
                       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-                        {images.map((src, idx) => (
-                          <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-border group">
+                        {previews.map((src, idx) => (
+                          <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-border group bg-muted">
                             <Image src={src} alt="Preview" fill className="object-cover" unoptimized />
                             <button type="button" onClick={() => removeImage(idx)} className="absolute top-1 right-1 bg-destructive p-1 rounded-full opacity-0 group-hover:opacity-100 z-10"><X className="h-3 w-3 text-white" /></button>
                           </div>
                         ))}
-                        {images.length < 10 && (
+                        {previews.length < 10 && (
                           <label className="aspect-square flex flex-col items-center justify-center border-2 border-dashed border-primary/30 rounded-lg cursor-pointer hover:bg-primary/5">
                             <ImagePlus className="h-6 w-6 text-primary mb-1" />
                             <span className="text-[10px] uppercase font-bold text-muted-foreground">Add Images</span>
@@ -211,6 +228,7 @@ export default function SellPage() {
                           </label>
                         )}
                       </div>
+                      <p className="text-[10px] text-muted-foreground italic">Note: High resolution images will be stored in your free database.</p>
                     </div>
                     <div className="pt-4">
                       <Alert className="border-secondary/50 bg-secondary/5">
@@ -227,7 +245,7 @@ export default function SellPage() {
                       </Alert>
                     </div>
                     <Button type="submit" disabled={isSubmitting} className="w-full py-6 bg-primary text-primary-foreground text-lg font-bold glow-green">
-                      {isSubmitting ? "Creating Listing..." : "List Account Now"}
+                      {isSubmitting ? "Processing Images..." : "List Account Now"}
                     </Button>
                   </form>
                 </CardContent>
@@ -237,8 +255,9 @@ export default function SellPage() {
               <Card className="bg-primary/5 border-primary/20 h-fit">
                 <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><ShieldCheck className="h-5 w-5 text-primary" />Seller Rules</CardTitle></CardHeader>
                 <CardContent className="space-y-4 text-sm">
-                  <div className="flex gap-3"><CheckCircle2 className="h-4 w-4 text-primary shrink-0" /><p>Fake details lead to a ban.</p></div>
-                  <div className="flex gap-3"><CheckCircle2 className="h-4 w-4 text-primary shrink-0" /><p>Upload clear screenshots.</p></div>
+                  <div className="flex gap-3"><CheckCircle2 className="h-4 w-4 text-primary shrink-0" /><p>Fake details lead to a permanent ban.</p></div>
+                  <div className="flex gap-3"><CheckCircle2 className="h-4 w-4 text-primary shrink-0" /><p>Upload clear screenshots of the vault.</p></div>
+                  <div className="flex gap-3"><CheckCircle2 className="h-4 w-4 text-primary shrink-0" /><p>Price must be market competitive.</p></div>
                 </CardContent>
               </Card>
             </div>
