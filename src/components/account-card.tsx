@@ -22,17 +22,19 @@ export function AccountCard({ account }: AccountCardProps) {
     window.open(url, "_blank");
   };
 
+  const mainImage = account.images?.[0] || "https://picsum.photos/seed/placeholder/600/400";
+
   return (
     <Link href={`/account/${account.id}`}>
       <Card className="group relative h-full flex flex-col overflow-hidden transition-all hover:scale-[1.02] hover:shadow-xl hover:shadow-primary/10 gaming-card-gradient">
         <CardHeader className="p-0">
-          <div className="relative aspect-video w-full overflow-hidden">
+          <div className="relative aspect-video w-full overflow-hidden bg-muted">
             <Image
-              src={account.images[0]}
+              src={mainImage}
               alt={account.title}
               fill
               className="object-cover transition-transform group-hover:scale-110"
-              data-ai-hint="gaming screenshot"
+              unoptimized={mainImage.startsWith('data:')}
             />
             <div className="absolute top-2 left-2 flex flex-col gap-2">
               <Badge className="bg-background/80 backdrop-blur-sm text-foreground w-fit">

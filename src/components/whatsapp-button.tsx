@@ -13,13 +13,15 @@ interface WhatsAppButtonProps {
 }
 
 export function WhatsAppButton({ 
-  phoneNumber = "+919876543210", 
+  phoneNumber = "+919373277989", 
   message = "Hello, I am interested in this account listing on GameSwap Zone.",
   className,
   variant = "default"
 }: WhatsAppButtonProps) {
   const handleClick = () => {
-    const url = `https://wa.me/${phoneNumber.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(message)}`
+    // Standardizing the number format for WhatsApp link
+    const cleanNumber = phoneNumber.replace(/[^0-9]/g, "");
+    const url = `https://wa.me/${cleanNumber}?text=${encodeURIComponent(message)}`
     window.open(url, "_blank")
   }
 
