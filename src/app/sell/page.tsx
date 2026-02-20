@@ -1,6 +1,10 @@
+
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import { collection, addDoc, serverTimestamp } from "firebase/firestore"
+import { signInWithPopup, GoogleAuthProvider } from "firebase/auth"
+import { useFirestore, useAuth, useUser } from "@/firebase"
 import { Navbar } from "@/components/navbar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -8,33 +12,44 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ImagePlus, ShieldCheck, CheckCircle2, X, AlertTriangle, ShieldAlert } from "lucide-react"
+import { ImagePlus, ShieldCheck, CheckCircle2, X, ShieldAlert, LogIn, Loader2 } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { errorEmitter } from "@/firebase/error-emitter"
+import { FirestorePermissionError } from "@/firebase/errors"
 
 export default function SellPage() {
   const router = useRouter()
+  const db = useFirestore()
+  const auth = useAuth()
+  const { user, loading: authLoading } = useUser()
+  
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [images, setImages] = useState<string[]>([])
   const imagesRef = useRef<string[]>([])
 
-  // Keep ref in sync for unmount cleanup
   useEffect(() => {
     imagesRef.current = images;
   }, [images]);
 
-  // Clean up all blob URLs only when the component unmounts
   useEffect(() => {
     return () => {
       imagesRef.current.forEach(url => {
-        if (url.startsWith('blob:')) {
-          URL.revokeObjectURL(url);
-        }
+        if (url.startsWith('blob:')) URL.revokeObjectURL(url);
       });
     };
   }, []);
+
+  const handleLogin = async () => {
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+      toast({ title: "Welcome!", description: "You are now signed in." });
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Login failed", description: e.message });
+    }
+  }
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || [])
@@ -44,24 +59,11 @@ export default function SellPage() {
     const remainingSlots = 10 - currentCount
     
     if (remainingSlots <= 0) {
-      toast({
-        title: "Limit reached",
-        description: "You already have 10 images uploaded.",
-        variant: "destructive"
-      })
+      toast({ title: "Limit reached", description: "You already have 10 images uploaded.", variant: "destructive" })
       return
     }
 
     const filesToProcess = files.slice(0, remainingSlots)
-    
-    if (files.length > remainingSlots) {
-      toast({
-        title: "Limit exceeded",
-        description: `Only ${remainingSlots} images were added. Maximum limit is 10 images.`,
-        variant: "destructive"
-      })
-    }
-
     const newPreviews = filesToProcess.map((file) => URL.createObjectURL(file))
     setImages(prev => [...prev, ...newPreviews])
     e.target.value = ""
@@ -69,209 +71,179 @@ export default function SellPage() {
 
   const removeImage = (index: number) => {
     const urlToRemove = images[index];
-    if (urlToRemove.startsWith('blob:')) {
-      URL.revokeObjectURL(urlToRemove);
-    }
+    if (urlToRemove.startsWith('blob:')) URL.revokeObjectURL(urlToRemove);
     setImages(images.filter((_, i) => i !== index))
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (!user) {
+      toast({ title: "Please sign in", description: "You must be signed in to list an account.", variant: "destructive" });
+      return;
+    }
+
     setIsSubmitting(true)
+    const formData = new FormData(e.currentTarget);
     
-    await new Promise(resolve => setTimeout(resolve, 1500))
-    
-    toast({
-      title: "Listing created!",
-      description: "Your account has been submitted for verification.",
-    })
-    
-    router.push("/")
+    const accountData = {
+      gameName: formData.get('game') as string,
+      title: formData.get('title') as string,
+      price: Number(formData.get('price')),
+      level: Number(formData.get('level')),
+      rank: formData.get('rank') as string,
+      loginType: formData.get('loginType') as string,
+      description: formData.get('description') as string,
+      images: images, // In a real app, upload these to an image service first
+      sellerName: user.displayName || "Anonymous Seller",
+      sellerId: user.uid,
+      isVerified: false,
+      createdAt: serverTimestamp(),
+    };
+
+    addDoc(collection(db, "accounts"), accountData)
+      .then(() => {
+        toast({ title: "Listing created!", description: "Your account is now live in the marketplace." });
+        router.push("/");
+      })
+      .catch(async (error) => {
+        const permissionError = new FirestorePermissionError({
+          path: 'accounts',
+          operation: 'create',
+          requestResourceData: accountData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        setIsSubmitting(false);
+      });
   }
+
+  if (authLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>
 
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
       
       <main className="container mx-auto px-4 py-12 max-w-4xl">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          
-          <div className="lg:col-span-2 space-y-6">
-            <Card className="border-primary/20 gaming-card-gradient">
-              <CardHeader>
-                <CardTitle className="text-2xl font-bold font-headline">Sell Your Account</CardTitle>
-                <CardDescription>Fill in the details below to list your account on the marketplace.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="game">Select Game</Label>
-                      <Select required>
-                        <SelectTrigger className="bg-background">
-                          <SelectValue placeholder="Select a game" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="ff">Free Fire</SelectItem>
-                          <SelectItem value="bgmi">BGMI</SelectItem>
-                          <SelectItem value="coc">COC (Clash of Clans)</SelectItem>
-                          <SelectItem value="other">Other Games</SelectItem>
-                        </SelectContent>
-                      </Select>
+        {!user ? (
+          <Card className="border-primary/20 text-center p-12">
+            <CardHeader>
+              <CardTitle className="text-3xl font-bold">Start Selling Today</CardTitle>
+              <CardDescription>Sign in with Google to list your gaming accounts securely.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button onClick={handleLogin} size="lg" className="bg-primary hover:bg-primary/90 glow-green">
+                <LogIn className="mr-2 h-5 w-5" /> Sign in to Marketplace
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2 space-y-6">
+              <Card className="border-primary/20 gaming-card-gradient">
+                <CardHeader>
+                  <CardTitle className="text-2xl font-bold font-headline">Sell Your Account</CardTitle>
+                  <CardDescription>Logged in as {user.displayName}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={handleSubmit} className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="game">Select Game</Label>
+                        <Select name="game" required>
+                          <SelectTrigger className="bg-background"><SelectValue placeholder="Select a game" /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Free Fire">Free Fire</SelectItem>
+                            <SelectItem value="BGMI">BGMI</SelectItem>
+                            <SelectItem value="COC">COC (Clash of Clans)</SelectItem>
+                            <SelectItem value="Other Games">Other Games</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="price">Price (₹)</Label>
+                        <Input name="price" type="number" placeholder="e.g. 5000" required className="bg-background" />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="title">Listing Title</Label>
+                        <Input name="title" placeholder="e.g. Level 72 FF Account" required className="bg-background" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="loginType">Account Login Type</Label>
+                        <Select name="loginType" required>
+                          <SelectTrigger className="bg-background"><SelectValue placeholder="Select login type" /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Facebook Linked">Facebook Linked</SelectItem>
+                            <SelectItem value="Google Linked">Google Linked</SelectItem>
+                            <SelectItem value="Twitter/VK Linked">Twitter/VK Linked</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="level">Account Level</Label>
+                        <Input name="level" type="number" placeholder="e.g. 70" required className="bg-background" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="rank">Current Rank</Label>
+                        <Input name="rank" placeholder="e.g. Grandmaster" className="bg-background" />
+                      </div>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="price">Price (₹)</Label>
-                      <Input id="price" type="number" placeholder="e.g. 5000" required className="bg-background" />
+                      <Label htmlFor="description">Account Description</Label>
+                      <Textarea name="description" placeholder="Describe skins, items, etc..." className="min-h-[120px] bg-background" required />
                     </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="title">Listing Title</Label>
-                      <Input id="title" placeholder="e.g. Level 72 FF Account" required className="bg-background" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="loginType">Account Login Type</Label>
-                      <Select required>
-                        <SelectTrigger className="bg-background">
-                          <SelectValue placeholder="Select login type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="fb">Facebook Linked</SelectItem>
-                          <SelectItem value="google">Google Linked</SelectItem>
-                          <SelectItem value="twitter">Twitter/VK Linked</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="level">Account Level</Label>
-                      <Input id="level" type="number" placeholder="e.g. 70" required className="bg-background" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="rank">Current Rank</Label>
-                      <Input id="rank" placeholder="e.g. Grandmaster" className="bg-background" />
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="description">Account Description</Label>
-                    <Textarea 
-                      id="description" 
-                      placeholder="Describe your account items, skins, and progress in detail..." 
-                      className="min-h-[120px] bg-background" 
-                      required
-                    />
-                  </div>
-
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center">
+                    <div className="space-y-4">
                       <Label>Account Screenshots ({images.length}/10)</Label>
-                      <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Select multiple images at once</span>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                        {images.map((src, idx) => (
+                          <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-border group">
+                            <Image src={src} alt="Preview" fill className="object-cover" unoptimized />
+                            <button type="button" onClick={() => removeImage(idx)} className="absolute top-1 right-1 bg-destructive p-1 rounded-full opacity-0 group-hover:opacity-100 z-10"><X className="h-3 w-3 text-white" /></button>
+                          </div>
+                        ))}
+                        {images.length < 10 && (
+                          <label className="aspect-square flex flex-col items-center justify-center border-2 border-dashed border-primary/30 rounded-lg cursor-pointer hover:bg-primary/5">
+                            <ImagePlus className="h-6 w-6 text-primary mb-1" />
+                            <span className="text-[10px] uppercase font-bold text-muted-foreground">Add Images</span>
+                            <input type="file" className="hidden" accept="image/*" multiple onChange={handleImageChange} />
+                          </label>
+                        )}
+                      </div>
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-                      {images.map((src, idx) => (
-                        <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-border group">
-                          <Image 
-                            src={src} 
-                            alt={`Preview ${idx}`} 
-                            fill 
-                            className="object-cover"
-                            unoptimized
-                          />
-                          <button 
-                            type="button"
-                            onClick={() => removeImage(idx)}
-                            className="absolute top-1 right-1 bg-destructive/90 hover:bg-destructive p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity z-10"
-                          >
-                            <X className="h-3 w-3 text-white" />
-                          </button>
-                        </div>
-                      ))}
-                      {images.length < 10 && (
-                        <label className="aspect-square flex flex-col items-center justify-center border-2 border-dashed border-primary/30 rounded-lg cursor-pointer hover:bg-primary/5 transition-colors">
-                          <ImagePlus className="h-6 w-6 text-primary mb-1" />
-                          <span className="text-[10px] uppercase font-bold text-muted-foreground">Add Images</span>
-                          <input 
-                            type="file" 
-                            className="hidden" 
-                            accept="image/*" 
-                            multiple 
-                            onChange={handleImageChange} 
-                          />
-                        </label>
-                      )}
+                    <div className="pt-4">
+                      <Alert className="border-secondary/50 bg-secondary/5">
+                        <ShieldAlert className="h-5 w-5 text-secondary" />
+                        <AlertTitle className="font-bold text-secondary mb-2">Security & Middleman Policy</AlertTitle>
+                        <AlertDescription>
+                          <ul className="space-y-1 text-xs">
+                            <li>1. Official Middleman Only via WhatsApp button.</li>
+                            <li>2. Video Proof during login is mandatory.</li>
+                            <li>3. Only verified badges are 100% safe.</li>
+                            <li>4. Scam attempts result in permanent ban.</li>
+                          </ul>
+                        </AlertDescription>
+                      </Alert>
                     </div>
-                  </div>
-
-                  {/* Security & Middleman Policy Box */}
-                  <div className="pt-4">
-                    <Alert className="border-secondary/50 bg-secondary/5">
-                      <ShieldAlert className="h-5 w-5 text-secondary" />
-                      <AlertTitle className="font-bold text-secondary mb-2">Security &amp; Middleman Policy</AlertTitle>
-                      <AlertDescription>
-                        <ul className="space-y-2 text-sm">
-                          <li className="flex gap-2">
-                            <span className="font-bold text-secondary">1. Official Middleman Only:</span>
-                            All deals must go through Vijay Gaming (Official Middleman) via the WhatsApp button. No direct payments.
-                          </li>
-                          <li className="flex gap-2">
-                            <span className="font-bold text-secondary">2. Video Proof:</span>
-                            Recording the screen during login and account transfer is mandatory for any claims.
-                          </li>
-                          <li className="flex gap-2">
-                            <span className="font-bold text-secondary">3. Verification:</span>
-                            Only accounts with the '1000% Verified' badge are 100% safe.
-                          </li>
-                          <li className="flex gap-2">
-                            <span className="font-bold text-secondary">4. Scam Protection:</span>
-                            Any attempt to bypass the middleman will lead to a permanent ban.
-                          </li>
-                          <li className="flex gap-2">
-                            <span className="font-bold text-secondary">5. Payment Security:</span>
-                            Payments are only released after full account verification.
-                          </li>
-                        </ul>
-                      </AlertDescription>
-                    </Alert>
-                  </div>
-
-                  <Button type="submit" disabled={isSubmitting} className="w-full py-6 bg-primary text-primary-foreground text-lg font-bold glow-green">
-                    {isSubmitting ? "Creating Listing..." : "List Account Now"}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
+                    <Button type="submit" disabled={isSubmitting} className="w-full py-6 bg-primary text-primary-foreground text-lg font-bold glow-green">
+                      {isSubmitting ? "Creating Listing..." : "List Account Now"}
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+            </div>
+            <div className="space-y-6">
+              <Card className="bg-primary/5 border-primary/20 h-fit">
+                <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><ShieldCheck className="h-5 w-5 text-primary" />Seller Rules</CardTitle></CardHeader>
+                <CardContent className="space-y-4 text-sm">
+                  <div className="flex gap-3"><CheckCircle2 className="h-4 w-4 text-primary shrink-0" /><p>Fake details lead to a ban.</p></div>
+                  <div className="flex gap-3"><CheckCircle2 className="h-4 w-4 text-primary shrink-0" /><p>Upload clear screenshots.</p></div>
+                </CardContent>
+              </Card>
+            </div>
           </div>
-
-          <div className="space-y-6">
-            <Card className="bg-primary/5 border-primary/20 h-fit">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <ShieldCheck className="h-5 w-5 text-primary" />
-                  Seller Rules
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4 text-sm">
-                <div className="flex gap-3">
-                  <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                  <p>Provide accurate information. Fake details will lead to a permanent ban.</p>
-                </div>
-                <div className="flex gap-3">
-                  <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                  <p>Upload clear screenshots of your collection (Lobby, Profile, Vault).</p>
-                </div>
-                <div className="flex gap-3">
-                  <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                  <p>All deals must be processed via our Official Middleman.</p>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-        </div>
+        )}
       </main>
     </div>
   )

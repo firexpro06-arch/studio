@@ -1,0 +1,35 @@
+
+{
+  "entities": {
+    "GameAccount": {
+      "title": "Game Account",
+      "description": "A gaming account listed for sale in the marketplace",
+      "type": "object",
+      "properties": {
+        "gameName": { "type": "string", "enum": ["Free Fire", "BGMI", "COC", "Other Games"] },
+        "title": { "type": "string" },
+        "price": { "type": "number" },
+        "level": { "type": "number" },
+        "isVerified": { "type": "boolean" },
+        "images": { "type": "array", "items": { "type": "string" } },
+        "description": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "sellerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "rank": { "type": "string" },
+        "skins": { "type": "number" },
+        "loginType": { "type": "string", "enum": ["Facebook Linked", "Google Linked", "Twitter/VK Linked"] }
+      },
+      "required": ["gameName", "title", "price", "level", "description", "sellerName", "loginType"]
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "/accounts/{accountId}": {
+      "schema": "#/entities/GameAccount",
+      "description": "Collection of all gaming account listings"
+    }
+  }
+}
