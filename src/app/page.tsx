@@ -1,8 +1,15 @@
-
 import { MOCK_ACCOUNTS } from "@/lib/mock-data"
 import { AccountCard } from "@/components/account-card"
 import { Navbar } from "@/components/navbar"
-import { ShieldCheck, TrendingUp, Users } from "lucide-react"
+import { ShieldCheck, TrendingUp, Users, ShieldAlert } from "lucide-react"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 
 export default function Home() {
   return (
@@ -93,6 +100,49 @@ export default function Home() {
         <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
           <p>© 2024 GameSwap Zone. All rights reserved.</p>
           <p className="mt-2">Disclaimer: We are not affiliated with Garena, Krafton or Supercell.</p>
+          
+          <div className="mt-6">
+            <Dialog>
+              <DialogTrigger asChild>
+                <button className="text-xs hover:text-primary underline underline-offset-4 transition-colors">
+                  Privacy &amp; Safety Policy
+                </button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl bg-card border-border">
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2 text-2xl font-bold text-secondary">
+                    <ShieldAlert className="h-6 w-6" />
+                    Security &amp; Middleman Policy
+                  </DialogTitle>
+                  <DialogDescription className="text-muted-foreground pt-4 text-left">
+                    To ensure the safest trading experience for all our users, we strictly enforce the following rules:
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 pt-4 text-left">
+                  <div className="p-4 rounded-lg bg-secondary/5 border border-secondary/20">
+                    <h4 className="font-bold text-secondary mb-1">1. Official Middleman Only</h4>
+                    <p className="text-sm">All deals must go through Vijay Gaming (Official Middleman) via the WhatsApp button. No direct payments are permitted.</p>
+                  </div>
+                  <div className="p-4 rounded-lg bg-secondary/5 border border-secondary/20">
+                    <h4 className="font-bold text-secondary mb-1">2. Video Proof</h4>
+                    <p className="text-sm">Recording the screen during login and account transfer is mandatory for any claims or disputes.</p>
+                  </div>
+                  <div className="p-4 rounded-lg bg-secondary/5 border border-secondary/20">
+                    <h4 className="font-bold text-secondary mb-1">3. Verification</h4>
+                    <p className="text-sm">Only accounts with the '1000% Verified' badge have been fully vetted by our team and are considered 100% safe.</p>
+                  </div>
+                  <div className="p-4 rounded-lg bg-secondary/5 border border-secondary/20">
+                    <h4 className="font-bold text-secondary mb-1">4. Scam Protection</h4>
+                    <p className="text-sm">Any attempt to bypass the middleman system or use unauthorized payment methods will lead to a permanent ban.</p>
+                  </div>
+                  <div className="p-4 rounded-lg bg-secondary/5 border border-secondary/20">
+                    <h4 className="font-bold text-secondary mb-1">5. Payment Security</h4>
+                    <p className="text-sm">Payments are held in escrow and only released to the seller after full account verification and successful transfer.</p>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
         </div>
       </footer>
     </div>

@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -9,17 +8,17 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ImagePlus, ShieldCheck, CheckCircle2, X } from "lucide-react"
+import { ImagePlus, ShieldCheck, CheckCircle2, X, AlertTriangle, ShieldAlert } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 export default function SellPage() {
   const router = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [images, setImages] = useState<string[]>([])
 
-  // Cleanup object URLs to avoid memory leaks
   useEffect(() => {
     return () => {
       images.forEach(url => {
@@ -56,12 +55,8 @@ export default function SellPage() {
       })
     }
 
-    // Generate real preview URLs using URL.createObjectURL
     const newPreviews = filesToProcess.map((file) => URL.createObjectURL(file))
-    
     setImages(prev => [...prev, ...newPreviews])
-    
-    // Clear the input so the same files can be re-selected if removed
     e.target.value = ""
   }
 
@@ -77,7 +72,6 @@ export default function SellPage() {
     e.preventDefault()
     setIsSubmitting(true)
     
-    // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1500))
     
     toast({
@@ -178,7 +172,7 @@ export default function SellPage() {
                             alt={`Preview ${idx}`} 
                             fill 
                             className="object-cover"
-                            unoptimized // Required for blob URLs as Next.js can't optimize them server-side
+                            unoptimized
                           />
                           <button 
                             type="button"
@@ -203,6 +197,38 @@ export default function SellPage() {
                         </label>
                       )}
                     </div>
+                  </div>
+
+                  {/* Security & Middleman Policy Box */}
+                  <div className="pt-4">
+                    <Alert className="border-secondary/50 bg-secondary/5">
+                      <ShieldAlert className="h-5 w-5 text-secondary" />
+                      <AlertTitle className="font-bold text-secondary mb-2">Security &amp; Middleman Policy</AlertTitle>
+                      <AlertDescription>
+                        <ul className="space-y-2 text-sm">
+                          <li className="flex gap-2">
+                            <span className="font-bold text-secondary">1. Official Middleman Only:</span>
+                            All deals must go through Vijay Gaming (Official Middleman) via the WhatsApp button. No direct payments.
+                          </li>
+                          <li className="flex gap-2">
+                            <span className="font-bold text-secondary">2. Video Proof:</span>
+                            Recording the screen during login and account transfer is mandatory for any claims.
+                          </li>
+                          <li className="flex gap-2">
+                            <span className="font-bold text-secondary">3. Verification:</span>
+                            Only accounts with the '1000% Verified' badge are 100% safe.
+                          </li>
+                          <li className="flex gap-2">
+                            <span className="font-bold text-secondary">4. Scam Protection:</span>
+                            Any attempt to bypass the middleman will lead to a permanent ban.
+                          </li>
+                          <li className="flex gap-2">
+                            <span className="font-bold text-secondary">5. Payment Security:</span>
+                            Payments are only released after full account verification.
+                          </li>
+                        </ul>
+                      </AlertDescription>
+                    </Alert>
                   </div>
 
                   <Button type="submit" disabled={isSubmitting} className="w-full py-6 bg-primary text-primary-foreground text-lg font-bold glow-green">
