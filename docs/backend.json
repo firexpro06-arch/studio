@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "GameAccount": {
@@ -29,7 +28,7 @@
   "firestore": {
     "/accounts/{accountId}": {
       "schema": "#/entities/GameAccount",
-      "description": "Collection of all gaming account listings. Public read access allowed for verified accounts."
+      "description": "Collection of all gaming account listings. Public read access allowed for verified accounts. Security rules updated to allow authorized sellers to create listings."
     }
   }
 }
