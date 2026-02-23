@@ -29,12 +29,15 @@ export function useCollection<T = DocumentData>(query: Query<T> | null) {
           ...doc.data(),
           id: doc.id
         }));
-        setData(items);
+        setData(items as T[]);
         setLoading(false);
+        setError(null);
       },
       async (serverError) => {
+        // Safe access to path for error reporting
+        const path = (query as any).path || 'accounts';
         const permissionError = new FirestorePermissionError({
-          path: (query as any)._query?.path?.toString() || 'unknown',
+          path: path,
           operation: 'list',
         });
         errorEmitter.emit('permission-error', permissionError);
