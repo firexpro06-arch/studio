@@ -12,7 +12,8 @@ export interface GameAccount {
   images: string[];
   description: string;
   sellerName: string;
-  createdAt: string;
+  sellerId?: string;
+  createdAt: any; // Can be a Firestore Timestamp or a string/Date
   rank?: string;
   skins?: number;
   loginType: LoginType;
