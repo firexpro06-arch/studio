@@ -1,5 +1,6 @@
 'use client';
 
+// Verified Firebase configuration for the izumi-verified-store project.
 export const firebaseConfig = {
   apiKey: "AIzaSyAKmRc3gEEE62JRR9SMYXkQz3Rjh2qik-w",
   authDomain: "izumi-verified-store.firebaseapp.com",

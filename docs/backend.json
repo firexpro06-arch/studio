@@ -29,7 +29,7 @@
   "firestore": {
     "/accounts/{accountId}": {
       "schema": "#/backend/entities/GameAccount",
-      "description": "Collection of all gaming account listings. Verified accounts are readable by everyone. All listings manageable by authorized admin. (Updated rules trigger)"
+      "description": "Public Read Access: Anyone can read verified listings (isVerified == true). Write Access: Authenticated users can create listings. Admin: Full management rights. (Updated to resolve permission denied error on homepage)"
     }
   }
 }

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo } from "react";
@@ -6,7 +5,7 @@ import { collection, query, where, orderBy } from "firebase/firestore";
 import { useFirestore, useCollection } from "@/firebase";
 import { AccountCard } from "@/components/account-card";
 import { Navbar } from "@/components/navbar";
-import { ShieldCheck, TrendingUp, Users, ShieldAlert, Instagram, Youtube, Loader2 } from "lucide-react";
+import { ShieldCheck, TrendingUp, Users, ShieldAlert, Instagram, Youtube, Loader2, AlertTriangle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -15,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { GameAccount } from "@/types";
 
 export default function Home() {
@@ -22,8 +22,10 @@ export default function Home() {
   
   const accountsQuery = useMemo(() => {
     if (!db) return null;
-    // NOTE: This query requires a composite index in Firestore for (isVerified: ASC, createdAt: DESC).
-    // If you see a permission error, it might be due to a missing index.
+    // NOTE: This composite query requires an index in Firestore:
+    // Collection: accounts
+    // Fields: isVerified (Ascending), createdAt (Descending)
+    // If you see 'Permission Denied' or 'Failed Precondition', ensure this index is created in the Firebase Console.
     return query(
       collection(db, "accounts"), 
       where("isVerified", "==", true),
@@ -31,7 +33,7 @@ export default function Home() {
     );
   }, [db]);
 
-  const { data: accounts, loading } = useCollection<GameAccount>(accountsQuery);
+  const { data: accounts, loading, error } = useCollection<GameAccount>(accountsQuery);
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -83,6 +85,29 @@ export default function Home() {
           </div>
         </div>
 
+        {error && (
+          <Alert variant="destructive" className="mb-8 border-destructive/50 bg-destructive/10">
+            <AlertTriangle className="h-5 w-5" />
+            <AlertTitle>Missing Firestore Index or Permission Error</AlertTitle>
+            <AlertDescription className="space-y-2">
+              <p>We are having trouble loading the marketplace listings. This is almost always caused by a missing <b>Composite Index</b> in Firestore.</p>
+              <div className="text-xs font-mono bg-background/50 p-4 rounded border border-destructive/20 mt-2">
+                <strong>Action Required:</strong> Go to your Firebase Console {"->"} Firestore {"->"} Indexes and create a Composite Index for:
+                <br /><br />
+                <strong>Collection ID:</strong> accounts
+                <br />
+                <strong>Fields to index:</strong>
+                <ul className="list-disc ml-4 mt-1">
+                  <li>isVerified (Ascending)</li>
+                  <li>createdAt (Descending)</li>
+                </ul>
+                <br />
+                <em>Note: This is required because we are filtering by verification AND sorting by date.</em>
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
+
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20 gap-4">
             <Loader2 className="h-12 w-12 text-primary animate-spin" />
@@ -93,7 +118,7 @@ export default function Home() {
             {accounts.map((account) => (
               <AccountCard key={account.id} account={account} />
             ))}
-            {accounts.length === 0 && (
+            {accounts.length === 0 && !error && (
               <div className="col-span-full text-center py-20 bg-card rounded-2xl border border-dashed border-border">
                 <p className="text-muted-foreground">No verified listings available right now. Check back soon!</p>
               </div>
