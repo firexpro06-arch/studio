@@ -22,10 +22,6 @@ export default function Home() {
   
   const accountsQuery = useMemo(() => {
     if (!db) return null;
-    // NOTE: This composite query requires an index in Firestore:
-    // Collection: accounts
-    // Fields: isVerified (Ascending), createdAt (Descending)
-    // If you see 'Permission Denied' or 'Failed Precondition', ensure this index is created in the Firebase Console.
     return query(
       collection(db, "accounts"), 
       where("isVerified", "==", true),
@@ -88,21 +84,11 @@ export default function Home() {
         {error && (
           <Alert variant="destructive" className="mb-8 border-destructive/50 bg-destructive/10">
             <AlertTriangle className="h-5 w-5" />
-            <AlertTitle>Missing Firestore Index or Permission Error</AlertTitle>
+            <AlertTitle>Connection Error</AlertTitle>
             <AlertDescription className="space-y-2">
-              <p>We are having trouble loading the marketplace listings. This is almost always caused by a missing <b>Composite Index</b> in Firestore.</p>
+              <p>We are having trouble loading the marketplace listings. This is often caused by a missing Firestore Index or a permission issue.</p>
               <div className="text-xs font-mono bg-background/50 p-4 rounded border border-destructive/20 mt-2">
-                <strong>Action Required:</strong> Go to your Firebase Console {"->"} Firestore {"->"} Indexes and create a Composite Index for:
-                <br /><br />
-                <strong>Collection ID:</strong> accounts
-                <br />
-                <strong>Fields to index:</strong>
-                <ul className="list-disc ml-4 mt-1">
-                  <li>isVerified (Ascending)</li>
-                  <li>createdAt (Descending)</li>
-                </ul>
-                <br />
-                <em>Note: This is required because we are filtering by verification AND sorting by date.</em>
+                <strong>Troubleshooting:</strong> Ensure your Composite Index is created in the Firebase Console for "accounts" with isVerified (ASC) and createdAt (DESC).
               </div>
             </AlertDescription>
           </Alert>
