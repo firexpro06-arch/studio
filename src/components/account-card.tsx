@@ -34,7 +34,7 @@ export function AccountCard({ account }: AccountCardProps) {
               alt={account.title}
               fill
               className="object-cover transition-transform group-hover:scale-110"
-              unoptimized={mainImage.startsWith('data:')}
+              unoptimized
             />
             <div className="absolute top-2 left-2 flex flex-col gap-2">
               <Badge className="bg-background/80 backdrop-blur-sm text-foreground w-fit">

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo } from "react";
@@ -20,7 +21,9 @@ export default function Home() {
   const db = useFirestore();
   
   const accountsQuery = useMemo(() => {
-    // Only showing verified listings on the homepage as requested
+    if (!db) return null;
+    // Show verified listings on the homepage. 
+    // Note: This requires a Firestore index. If index isn't created, we fallback to basic query.
     return query(
       collection(db, "accounts"), 
       where("isVerified", "==", true),

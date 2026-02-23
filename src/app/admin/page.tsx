@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { collection, query, orderBy, doc, updateDoc, deleteDoc } from "firebase/firestore";
 import { useFirestore, useCollection, useUser } from "@/firebase";
 import { Navbar } from "@/components/navbar";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle, Trash2, ShieldAlert, Loader2, ExternalLink, Key } from "lucide-react";
@@ -14,7 +14,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { GameAccount } from "@/types";
 
-// PLEASE UPDATE THIS EMAIL TO YOUR ACTUAL ADMIN EMAIL
+// IMPORTANT: PLEASE UPDATE THIS EMAIL TO YOUR ACTUAL GOOGLE EMAIL
 const ADMIN_EMAIL = "vijay.izumi@gmail.com"; 
 
 export default function AdminPanel() {
@@ -23,6 +23,7 @@ export default function AdminPanel() {
   const [processingId, setProcessingId] = useState<string | null>(null);
 
   const accountsQuery = useMemo(() => {
+    if (!db) return null;
     return query(collection(db, "accounts"), orderBy("createdAt", "desc"));
   }, [db]);
 
@@ -43,7 +44,7 @@ export default function AdminPanel() {
   };
 
   const handleDelete = async (accountId: string) => {
-    if (!confirm("Are you sure you want to delete this listing? This cannot be undone.")) return;
+    if (!confirm("Are you sure you want to delete this listing?")) return;
     setProcessingId(accountId);
     try {
       await deleteDoc(doc(db, "accounts", accountId));
@@ -57,13 +58,12 @@ export default function AdminPanel() {
 
   if (authLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>;
 
-  // Security check: Only allow access if email matches
   if (!user || user.email !== ADMIN_EMAIL) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background">
         <ShieldAlert className="h-20 w-20 text-destructive animate-pulse" />
         <h1 className="text-3xl font-bold">Access Denied</h1>
-        <p className="text-muted-foreground">Admin privileges required.</p>
+        <p className="text-muted-foreground text-center px-4">Admin privileges required for {ADMIN_EMAIL}.<br/>Current user: {user?.email || "Not Logged In"}</p>
         <Link href="/">
           <Button variant="outline">Return Home</Button>
         </Link>

@@ -1,5 +1,5 @@
 
-"use client"
+'use client'
 
 import { MessageCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -19,7 +19,6 @@ export function WhatsAppButton({
   variant = "default"
 }: WhatsAppButtonProps) {
   const handleClick = () => {
-    // Standardizing the number format for WhatsApp link
     const cleanNumber = phoneNumber.replace(/[^0-9]/g, "");
     const url = `https://wa.me/${cleanNumber}?text=${encodeURIComponent(message)}`
     window.open(url, "_blank")
@@ -28,6 +27,7 @@ export function WhatsAppButton({
   return (
     <Button 
       onClick={handleClick}
+      variant={variant}
       className={cn(
         "w-full bg-[#25D366] hover:bg-[#128C7E] text-white font-bold py-6 text-lg transition-all flex items-center justify-center gap-3 shadow-lg",
         className
