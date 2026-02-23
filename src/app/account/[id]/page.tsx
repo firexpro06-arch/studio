@@ -83,7 +83,7 @@ export default function AccountDetailsPage() {
                     fill 
                     className="object-cover"
                     priority
-                    unoptimized
+                    unoptimized={account.images[0].startsWith('data:')}
                   />
                 ) : (
                   <div className="flex items-center justify-center h-full text-muted-foreground">No Preview Available</div>
@@ -97,7 +97,7 @@ export default function AccountDetailsPage() {
                       alt={`Screenshot ${idx}`} 
                       fill 
                       className="object-cover" 
-                      unoptimized 
+                      unoptimized={img.startsWith('data:')}
                     />
                   </div>
                 ))}
@@ -164,7 +164,7 @@ export default function AccountDetailsPage() {
                     <div>
                       <div className="font-bold text-sm">{account.sellerName}</div>
                       <div className="flex items-center gap-1">
-                        <Star className="h-3 w-3 fill-primary text-primary" />
+                        < Star className="h-3 w-3 fill-primary text-primary" />
                         <Star className="h-3 w-3 fill-primary text-primary" />
                         <Star className="h-3 w-3 fill-primary text-primary" />
                         <Star className="h-3 w-3 fill-primary text-primary" />

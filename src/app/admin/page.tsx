@@ -14,7 +14,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { GameAccount } from "@/types";
 
-// IMPORTANT: PLEASE UPDATE THIS EMAIL TO YOUR ACTUAL GOOGLE EMAIL
+// Admin privilege for Vijay Izumi
 const ADMIN_EMAIL = "vijay.izumi@gmail.com"; 
 
 export default function AdminPanel() {
@@ -97,7 +97,7 @@ export default function AdminPanel() {
                         alt={account.title} 
                         fill 
                         className="object-cover"
-                        unoptimized
+                        unoptimized={account.images?.[0]?.startsWith('data:')}
                       />
                     </div>
                     <div className="flex-1 p-6 flex flex-col justify-between">

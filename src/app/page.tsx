@@ -22,8 +22,8 @@ export default function Home() {
   
   const accountsQuery = useMemo(() => {
     if (!db) return null;
-    // Show verified listings on the homepage. 
-    // Note: This requires a Firestore index. If index isn't created, we fallback to basic query.
+    // NOTE: This query requires a composite index in Firestore for (isVerified: ASC, createdAt: DESC).
+    // If you see a permission error, it might be due to a missing index.
     return query(
       collection(db, "accounts"), 
       where("isVerified", "==", true),

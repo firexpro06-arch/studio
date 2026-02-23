@@ -17,11 +17,12 @@ export function AccountCard({ account }: AccountCardProps) {
   const handleWhatsAppClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const message = `Hi, I'm interested in the "${account.title}" (${account.gameName}) listing for ₹${account.price}. Is it still available?`;
+    const message = `Hi, I'm interested in the "${account.title}" (${account.gameName}) listing for ₹${account.price}. Is it still available? ID: ${account.id}`;
     const url = `https://wa.me/919373277989?text=${encodeURIComponent(message)}`;
     window.open(url, "_blank");
   };
 
+  // Ensure Base64 images are handled correctly
   const mainImage = account.images?.[0] || "https://picsum.photos/seed/placeholder/600/400";
 
   return (
@@ -34,7 +35,7 @@ export function AccountCard({ account }: AccountCardProps) {
               alt={account.title}
               fill
               className="object-cover transition-transform group-hover:scale-110"
-              unoptimized
+              unoptimized={mainImage.startsWith('data:')}
             />
             <div className="absolute top-2 left-2 flex flex-col gap-2">
               <Badge className="bg-background/80 backdrop-blur-sm text-foreground w-fit">
