@@ -34,8 +34,8 @@ export function useCollection<T = DocumentData>(query: Query<T> | null) {
         setError(null);
       },
       async (serverError) => {
-        // Safe access to path for error reporting
-        const path = (query as any).path || 'accounts';
+        // Fallback for path identification
+        const path = (query as any)._query?.path?.segments?.join('/') || 'accounts';
         const permissionError = new FirestorePermissionError({
           path: path,
           operation: 'list',
