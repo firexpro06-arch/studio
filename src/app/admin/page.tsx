@@ -14,8 +14,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { GameAccount } from "@/types";
 
-// Admin privilege for Vijay Izumi
-const ADMIN_EMAIL = "vijay.izumi@gmail.com"; 
+// Admin privilege for the user
+const ADMIN_EMAIL = "didifixing36@gmail.com"; 
 
 export default function AdminPanel() {
   const db = useFirestore();
@@ -58,15 +58,26 @@ export default function AdminPanel() {
 
   if (authLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>;
 
-  if (!user || user.email !== ADMIN_EMAIL) {
+  // Temporary public access or strict email check
+  const hasAccess = user && user.email === ADMIN_EMAIL;
+
+  if (!hasAccess) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background">
         <ShieldAlert className="h-20 w-20 text-destructive animate-pulse" />
         <h1 className="text-3xl font-bold">Access Denied</h1>
-        <p className="text-muted-foreground text-center px-4">Admin privileges required for {ADMIN_EMAIL}.<br/>Current user: {user?.email || "Not Logged In"}</p>
-        <Link href="/">
-          <Button variant="outline">Return Home</Button>
-        </Link>
+        <p className="text-muted-foreground text-center px-4">
+          Admin privileges required for <strong>{ADMIN_EMAIL}</strong>.
+          <br/>Current user: {user?.email || "Not Logged In"}
+        </p>
+        <div className="flex gap-4">
+          <Link href="/">
+            <Button variant="outline">Return Home</Button>
+          </Link>
+          {!user && (
+            <Button onClick={() => window.location.href = '/sell'}>Sign In</Button>
+          )}
+        </div>
       </div>
     );
   }
@@ -77,18 +88,18 @@ export default function AdminPanel() {
       <main className="container mx-auto px-4 py-8 max-w-6xl">
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-3xl font-bold font-headline">Admin Control Panel</h1>
+            <h1 className="text-3xl font-bold font-headline text-gradient">Admin Control Panel</h1>
             <p className="text-muted-foreground">Managing {accounts.length} total listings</p>
           </div>
           <Badge variant="outline" className="text-primary border-primary">Admin Session Active</Badge>
         </div>
 
         {dataLoading ? (
-          <div className="flex justify-center py-20"><Loader2 className="h-12 w-12 animate-spin" /></div>
+          <div className="flex justify-center py-20"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>
         ) : (
           <div className="grid gap-6">
             {accounts.map((account) => (
-              <Card key={account.id} className="overflow-hidden border-border bg-card/50">
+              <Card key={account.id} className="overflow-hidden border-border bg-card/50 hover:bg-card/80 transition-colors">
                 <CardContent className="p-0">
                   <div className="flex flex-col md:flex-row">
                     <div className="relative w-full md:w-64 aspect-video">
@@ -133,7 +144,7 @@ export default function AdminPanel() {
                           <Button 
                             onClick={() => handleVerify(account.id)} 
                             disabled={processingId === account.id}
-                            className="flex-1 bg-primary hover:bg-primary/90"
+                            className="flex-1 bg-primary hover:bg-primary/90 glow-green"
                           >
                             <CheckCircle className="h-4 w-4 mr-2" /> Verify & Publish
                           </Button>
