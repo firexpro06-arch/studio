@@ -29,7 +29,7 @@
   "firestore": {
     "/accounts/{accountId}": {
       "schema": "#/backend/entities/GameAccount",
-      "description": "Public Read Access for verified listings. Write Access for authenticated users. Admin rights for vijay.izumi@gmail.com."
+      "description": "Public read for isVerified=true. Admin (didifixing36@gmail.com) has full write/delete access."
     }
   }
 }

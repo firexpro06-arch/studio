@@ -3,12 +3,13 @@
 
 import { useMemo, useState } from "react";
 import { collection, query, orderBy, doc, updateDoc, deleteDoc } from "firebase/firestore";
-import { useFirestore, useCollection, useUser } from "@/firebase";
+import { useFirestore, useCollection, useUser, useAuth } from "@/firebase";
+import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
 import { Navbar } from "@/components/navbar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle, Trash2, ShieldAlert, Loader2, ExternalLink, Key } from "lucide-react";
+import { CheckCircle, Trash2, ShieldAlert, Loader2, ExternalLink, Key, LogIn } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import Image from "next/image";
 import Link from "next/link";
@@ -19,15 +20,25 @@ const ADMIN_EMAIL = "didifixing36@gmail.com";
 
 export default function AdminPanel() {
   const db = useFirestore();
+  const auth = useAuth();
   const { user, loading: authLoading } = useUser();
   const [processingId, setProcessingId] = useState<string | null>(null);
+
+  const handleLogin = async () => {
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+      toast({ title: "Welcome Admin", description: "Identity verified." });
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Login failed", description: e.message });
+    }
+  };
 
   const accountsQuery = useMemo(() => {
     if (!db) return null;
     return query(collection(db, "accounts"), orderBy("createdAt", "desc"));
   }, [db]);
 
-  const { data: accounts, loading: dataLoading } = useCollection<GameAccount>(accountsQuery);
+  const { data: accounts = [], loading: dataLoading } = useCollection<GameAccount>(accountsQuery);
 
   const handleVerify = async (accountId: string) => {
     setProcessingId(accountId);
@@ -58,24 +69,35 @@ export default function AdminPanel() {
 
   if (authLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>;
 
-  // Temporary public access or strict email check
   const hasAccess = user && user.email === ADMIN_EMAIL;
 
   if (!hasAccess) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background">
-        <ShieldAlert className="h-20 w-20 text-destructive animate-pulse" />
-        <h1 className="text-3xl font-bold">Access Denied</h1>
-        <p className="text-muted-foreground text-center px-4">
-          Admin privileges required for <strong>{ADMIN_EMAIL}</strong>.
-          <br/>Current user: {user?.email || "Not Logged In"}
-        </p>
+      <div className="min-h-screen flex flex-col items-center justify-center gap-6 bg-background p-4">
+        <div className="bg-destructive/10 p-6 rounded-full">
+          <ShieldAlert className="h-16 w-16 text-destructive" />
+        </div>
+        <div className="text-center space-y-2">
+          <h1 className="text-3xl font-bold">Admin Access Restricted</h1>
+          <p className="text-muted-foreground max-w-md">
+            This panel is exclusively for <strong>{ADMIN_EMAIL}</strong>.
+            {user ? (
+              <span className="block mt-2 text-destructive font-bold">
+                Logged in as: {user.email}
+              </span>
+            ) : (
+              <span className="block mt-2">Please sign in to continue.</span>
+            )}
+          </p>
+        </div>
         <div className="flex gap-4">
           <Link href="/">
             <Button variant="outline">Return Home</Button>
           </Link>
           {!user && (
-            <Button onClick={() => window.location.href = '/sell'}>Sign In</Button>
+            <Button onClick={handleLogin} className="bg-primary hover:bg-primary/90">
+              <LogIn className="mr-2 h-4 w-4" /> Admin Login
+            </Button>
           )}
         </div>
       </div>
@@ -86,12 +108,14 @@ export default function AdminPanel() {
     <div className="min-h-screen bg-background pb-24">
       <Navbar />
       <main className="container mx-auto px-4 py-8 max-w-6xl">
-        <div className="flex justify-between items-center mb-8">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
           <div>
             <h1 className="text-3xl font-bold font-headline text-gradient">Admin Control Panel</h1>
             <p className="text-muted-foreground">Managing {accounts.length} total listings</p>
           </div>
-          <Badge variant="outline" className="text-primary border-primary">Admin Session Active</Badge>
+          <Badge variant="outline" className="text-primary border-primary bg-primary/5 px-4 py-1">
+            Verified Admin: {user?.email}
+          </Badge>
         </div>
 
         {dataLoading ? (
@@ -117,15 +141,15 @@ export default function AdminPanel() {
                           <div className="flex items-center gap-2">
                             <h3 className="font-bold text-xl">{account.title}</h3>
                             {account.isVerified ? (
-                              <Badge className="bg-primary text-primary-foreground">Published</Badge>
+                              <Badge className="bg-primary text-primary-foreground">Live</Badge>
                             ) : (
-                              <Badge variant="secondary" className="bg-yellow-500/10 text-yellow-500 border-yellow-500/20">Pending</Badge>
+                              <Badge variant="secondary" className="bg-yellow-500/10 text-yellow-500 border-yellow-500/20">Pending Approval</Badge>
                             )}
                           </div>
                           <p className="text-sm text-muted-foreground line-clamp-1">{account.description}</p>
                           <div className="flex flex-wrap gap-3 text-xs pt-2">
                             <span className="bg-muted px-2 py-1 rounded">{account.gameName}</span>
-                            <span className="bg-muted px-2 py-1 rounded">₹{account.price}</span>
+                            <span className="bg-muted px-2 py-1 rounded font-bold text-primary">₹{account.price}</span>
                             <span className="bg-muted px-2 py-1 rounded flex items-center gap-1">
                               <Key className="h-3 w-3" /> {account.loginType}
                             </span>
@@ -134,7 +158,7 @@ export default function AdminPanel() {
                         </div>
                         <div className="flex gap-2">
                           <Link href={`/account/${account.id}`} target="_blank">
-                            <Button variant="ghost" size="icon" title="Preview"><ExternalLink className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" title="Preview Listing"><ExternalLink className="h-4 w-4" /></Button>
                           </Link>
                         </div>
                       </div>
@@ -155,7 +179,7 @@ export default function AdminPanel() {
                           variant="destructive" 
                           className="flex-1"
                         >
-                          <Trash2 className="h-4 w-4 mr-2" /> Sold / Delete
+                          <Trash2 className="h-4 w-4 mr-2" /> Delete / Sold
                         </Button>
                       </div>
                     </div>
@@ -165,7 +189,7 @@ export default function AdminPanel() {
             ))}
             {accounts.length === 0 && (
               <div className="text-center py-20 bg-card rounded-xl border border-dashed border-border">
-                <p className="text-muted-foreground">No accounts found in the database.</p>
+                <p className="text-muted-foreground">No listings found in the database.</p>
               </div>
             )}
           </div>

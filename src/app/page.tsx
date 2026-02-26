@@ -30,7 +30,7 @@ export default function Home() {
     );
   }, [db]);
 
-  const { data: accounts, loading, error } = useCollection<GameAccount>(accountsQuery);
+  const { data: accounts = [], loading, error } = useCollection<GameAccount>(accountsQuery);
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -85,11 +85,11 @@ export default function Home() {
         {error && (
           <Alert variant="destructive" className="mb-8 border-destructive/50 bg-destructive/10">
             <AlertTriangle className="h-5 w-5" />
-            <AlertTitle>Connection Error</AlertTitle>
+            <AlertTitle>Marketplace Error</AlertTitle>
             <AlertDescription className="space-y-2">
-              <p>We are having trouble loading the marketplace listings. This is often caused by a missing Firestore Index or a permission issue.</p>
+              <p>We are having trouble loading the marketplace listings. This is often caused by a missing Firestore Index.</p>
               <div className="text-xs font-mono bg-background/50 p-4 rounded border border-destructive/20 mt-2">
-                <strong>Troubleshooting:</strong> Ensure your Composite Index is created in the Firebase Console for "accounts" with isVerified (ASC) and createdAt (DESC).
+                <strong>Action Required:</strong> Go to your Firebase Console, Firestore, Indexes and create a Composite Index for "accounts" with "isVerified" (ASC) and "createdAt" (DESC).
               </div>
             </AlertDescription>
           </Alert>
