@@ -15,7 +15,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { GameAccount } from "@/types";
 
-// Admin privilege for the user
+// Authorized admin email
 const ADMIN_EMAIL = "didifixing36@gmail.com"; 
 
 export default function AdminPanel() {
@@ -80,13 +80,13 @@ export default function AdminPanel() {
         <div className="text-center space-y-2">
           <h1 className="text-3xl font-bold">Admin Access Restricted</h1>
           <p className="text-muted-foreground max-w-md">
-            This panel is exclusively for <strong>{ADMIN_EMAIL}</strong>.
+            This panel is restricted. 
             {user ? (
               <span className="block mt-2 text-destructive font-bold">
-                Logged in as: {user.email}
+                Logged in as: {user.email}. This email is not authorized.
               </span>
             ) : (
-              <span className="block mt-2">Please sign in to continue.</span>
+              <span className="block mt-2">Please sign in with the admin account to continue.</span>
             )}
           </p>
         </div>
@@ -94,11 +94,9 @@ export default function AdminPanel() {
           <Link href="/">
             <Button variant="outline">Return Home</Button>
           </Link>
-          {!user && (
-            <Button onClick={handleLogin} className="bg-primary hover:bg-primary/90">
-              <LogIn className="mr-2 h-4 w-4" /> Admin Login
-            </Button>
-          )}
+          <Button onClick={handleLogin} className="bg-primary hover:bg-primary/90">
+            <LogIn className="mr-2 h-4 w-4" /> Admin Login
+          </Button>
         </div>
       </div>
     );
@@ -126,14 +124,18 @@ export default function AdminPanel() {
               <Card key={account.id} className="overflow-hidden border-border bg-card/50 hover:bg-card/80 transition-colors">
                 <CardContent className="p-0">
                   <div className="flex flex-col md:flex-row">
-                    <div className="relative w-full md:w-64 aspect-video">
-                      <Image 
-                        src={account.images?.[0] || "https://picsum.photos/seed/placeholder/400/225"} 
-                        alt={account.title} 
-                        fill 
-                        className="object-cover"
-                        unoptimized={account.images?.[0]?.startsWith('data:')}
-                      />
+                    <div className="relative w-full md:w-64 aspect-video bg-muted">
+                      {account.images?.[0] ? (
+                        <Image 
+                          src={account.images[0]} 
+                          alt={account.title} 
+                          fill 
+                          className="object-cover"
+                          unoptimized={account.images[0].startsWith('data:')}
+                        />
+                      ) : (
+                        <div className="flex items-center justify-center h-full text-muted-foreground text-xs">No Image</div>
+                      )}
                     </div>
                     <div className="flex-1 p-6 flex flex-col justify-between">
                       <div className="flex justify-between items-start gap-4">

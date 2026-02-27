@@ -3,7 +3,7 @@
   "entities": {
     "GameAccount": {
       "title": "Game Account",
-      "description": "A gaming account listed for sale in the marketplace",
+      "description": "A gaming account listed for sale in the marketplace. Stores images as Base64 strings for free plan compatibility.",
       "type": "object",
       "properties": {
         "gameName": { "type": "string", "enum": ["Free Fire", "BGMI", "COC", "Other Games"] },
@@ -29,7 +29,7 @@
   "firestore": {
     "/accounts/{accountId}": {
       "schema": "#/backend/entities/GameAccount",
-      "description": "Public read for isVerified=true. Admin (didifixing36@gmail.com) has full write/delete access."
+      "description": "Public read access for verified listings. Full admin control for didifixing36@gmail.com."
     }
   }
 }
