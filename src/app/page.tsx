@@ -85,9 +85,9 @@ export default function Home() {
         {error && (
           <Alert variant="destructive" className="mb-8 border-destructive/50 bg-destructive/10">
             <AlertTriangle className="h-5 w-5" />
-            <AlertTitle>Marketplace Error</AlertTitle>
+            <AlertTitle>Marketplace Connection</AlertTitle>
             <AlertDescription className="space-y-2">
-              <p>We are having trouble loading the marketplace listings. If this persists, please ensure your Firestore Composite Index is ready.</p>
+              <p>We are having trouble loading the marketplace listings. This is often caused by a missing Firestore Index.</p>
               <div className="text-xs font-mono bg-background/50 p-4 rounded border border-destructive/20 mt-2">
                 <strong>Action Required:</strong> Go to your Firebase Console, Firestore, Indexes and create a Composite Index for "accounts" with "isVerified" (ASC) and "createdAt" (DESC).
               </div>
