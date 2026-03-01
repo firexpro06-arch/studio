@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -72,9 +73,11 @@ export default function SellPage() {
 
   const uploadToImgBB = async (file: File): Promise<string> => {
     const formData = new FormData();
+    formData.append('key', IMGBB_API_KEY);
     formData.append('image', file);
     
-    const response = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
+    // Using POST with the key in the body is often more reliable
+    const response = await fetch(`https://api.imgbb.com/1/upload`, {
       method: 'POST',
       body: formData,
     });
@@ -83,7 +86,12 @@ export default function SellPage() {
     if (data.success) {
       return data.data.url;
     } else {
-      throw new Error(data.error?.message || 'Image upload failed');
+      // Log the specific error from ImgBB for better debugging
+      const errorMsg = data.error?.message || 'Image upload failed';
+      if (errorMsg.includes('API key')) {
+        throw new Error('ImgBB API Key is invalid. Please check your key configuration.');
+      }
+      throw new Error(errorMsg);
     }
   };
 
@@ -138,8 +146,7 @@ export default function SellPage() {
           setIsSubmitting(false);
         });
     } catch (err: any) {
-      console.error("Upload error:", err);
-      toast({ title: "Upload failed", description: err.message || "Failed to upload images to server.", variant: "destructive" });
+      toast({ title: "Upload failed", description: err.message, variant: "destructive" });
       setIsSubmitting(false);
     }
   }
