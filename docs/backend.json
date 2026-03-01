@@ -29,7 +29,7 @@
   "firestore": {
     "/accounts/{accountId}": {
       "schema": "#/backend/entities/GameAccount",
-      "description": "Marketplace accounts. Public read for verified items. Admin write for didifixing36@gmail.com. Verified: 2024-03-01."
+      "description": "Marketplace listings. Public read for verified accounts. Authenticated users can create listings (must be initially unverified). Admin (didifixing36@gmail.com) can update and delete any listing. Verified: 2024-03-01."
     }
   }
 }
