@@ -2,11 +2,13 @@
 'use client';
 
 import { useMemo } from "react";
+import Link from "next/link";
 import { collection, query, where, orderBy } from "firebase/firestore";
-import { useFirestore, useCollection } from "@/firebase";
+import { useFirestore, useCollection, useUser } from "@/firebase";
 import { AccountCard } from "@/components/account-card";
 import { Navbar } from "@/components/navbar";
-import { ShieldCheck, TrendingUp, Users, ShieldAlert, Instagram, Youtube, Loader2, AlertTriangle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ShieldCheck, TrendingUp, Users, ShieldAlert, Instagram, Youtube, Loader2, AlertTriangle, PlusCircle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -20,6 +22,7 @@ import { GameAccount } from "@/types";
 
 export default function Home() {
   const db = useFirestore();
+  const { user } = useUser();
   
   const accountsQuery = useMemo(() => {
     if (!db) return null;
@@ -37,15 +40,31 @@ export default function Home() {
       <Navbar />
       
       <section className="relative py-20 px-4 overflow-hidden">
-        <div className="container mx-auto relative z-10 text-center space-y-6">
-          <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight font-headline">
-            Buy & Sell Gaming Accounts <br />
-            <span className="text-gradient">Fast & Secure</span>
-          </h1>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            The most trusted marketplace for Free Fire, BGMI, and COC accounts. 
-            All deals are handled by certified middlemen.
-          </p>
+        <div className="container mx-auto relative z-10 text-center space-y-8">
+          <div className="space-y-4">
+            <h1 className="text-4xl md:text-7xl font-extrabold tracking-tight font-headline">
+              Buy & Sell Gaming Accounts <br />
+              <span className="text-gradient">Fast & Secure</span>
+            </h1>
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+              The most trusted marketplace for Free Fire, BGMI, and COC accounts. 
+              All deals are handled by certified middlemen.
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <Link href="/sell">
+              <Button size="lg" className="bg-primary text-primary-foreground hover:bg-primary/90 glow-green text-lg px-8 py-7 h-auto font-bold">
+                <PlusCircle className="mr-2 h-6 w-6" />
+                Start Selling Now
+              </Button>
+            </Link>
+            {!user && (
+              <Button variant="outline" size="lg" className="text-lg px-8 py-7 h-auto border-primary/50 text-primary hover:bg-primary/10">
+                Create Free Account
+              </Button>
+            )}
+          </div>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-10 max-w-4xl mx-auto">
             <div className="flex items-center gap-4 bg-card p-4 rounded-xl border border-primary/20">
@@ -87,9 +106,9 @@ export default function Home() {
             <AlertTriangle className="h-5 w-5" />
             <AlertTitle>Marketplace Connection</AlertTitle>
             <AlertDescription className="space-y-2">
-              <p>We are having trouble loading the marketplace listings. This is often caused by a missing Firestore Index.</p>
+              <p>We are having trouble loading the marketplace listings. This is often caused by a missing Firestore Index or permission issues.</p>
               <div className="text-xs font-mono bg-background/50 p-4 rounded border border-destructive/20 mt-2">
-                <strong>Action Required:</strong> Go to your Firebase Console, Firestore, Indexes and create a Composite Index for "accounts" with "isVerified" (ASC) and "createdAt" (DESC).
+                <strong>Action Required:</strong> Go to your Firebase Console, Firestore, Indexes and ensure you have a Composite Index for "accounts" with "isVerified" (ASC) and "createdAt" (DESC).
               </div>
             </AlertDescription>
           </Alert>
