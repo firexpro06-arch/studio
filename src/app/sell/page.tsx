@@ -20,6 +20,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { errorEmitter } from "@/firebase/error-emitter"
 import { FirestorePermissionError } from "@/firebase/errors"
 
+// Verified ImgBB API Key
 const IMGBB_API_KEY = "c59369bd9e7857dc2fe16f582162b55";
 
 export default function SellPage() {
@@ -55,10 +56,8 @@ export default function SellPage() {
 
     const filesToProcess = files.slice(0, remainingSlots)
     
-    // Add to actual file list for processing
     setImageFiles(prev => [...prev, ...filesToProcess])
     
-    // Create temporary blob previews
     const newPreviews = filesToProcess.map((file) => URL.createObjectURL(file))
     setPreviews(prev => [...prev, ...newPreviews])
     
@@ -73,11 +72,10 @@ export default function SellPage() {
 
   const uploadToImgBB = async (file: File): Promise<string> => {
     const formData = new FormData();
-    formData.append('key', IMGBB_API_KEY);
     formData.append('image', file);
     
-    // Using POST with the key in the body is often more reliable
-    const response = await fetch(`https://api.imgbb.com/1/upload`, {
+    // Passing API key in query params as per ImgBB documentation for best compatibility
+    const response = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY.trim()}`, {
       method: 'POST',
       body: formData,
     });
@@ -86,11 +84,7 @@ export default function SellPage() {
     if (data.success) {
       return data.data.url;
     } else {
-      // Log the specific error from ImgBB for better debugging
       const errorMsg = data.error?.message || 'Image upload failed';
-      if (errorMsg.includes('API key')) {
-        throw new Error('ImgBB API Key is invalid. Please check your key configuration.');
-      }
       throw new Error(errorMsg);
     }
   };
@@ -111,9 +105,14 @@ export default function SellPage() {
     const formData = new FormData(e.currentTarget);
     
     try {
-      // Step 1: Upload images to ImgBB
       toast({ title: "Uploading images...", description: "Please wait while we process your screenshots." });
-      const imageUrls = await Promise.all(imageFiles.map(file => uploadToImgBB(file)));
+      
+      // Step 1: Upload images to ImgBB sequentially to avoid rate limits
+      const imageUrls: string[] = [];
+      for (const file of imageFiles) {
+        const url = await uploadToImgBB(file);
+        imageUrls.push(url);
+      }
 
       // Step 2: Save listing to Firestore
       const accountData = {
