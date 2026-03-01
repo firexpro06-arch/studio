@@ -14,6 +14,8 @@ import { toast } from "@/hooks/use-toast";
 import Image from "next/image";
 import Link from "next/link";
 import { GameAccount } from "@/types";
+import { errorEmitter } from "@/firebase/error-emitter";
+import { FirestorePermissionError } from "@/firebase/errors";
 
 // Authorized admin email
 const ADMIN_EMAIL = "didifixing36@gmail.com"; 
@@ -40,31 +42,47 @@ export default function AdminPanel() {
 
   const { data: accounts = [], loading: dataLoading } = useCollection<GameAccount>(accountsQuery);
 
-  const handleVerify = async (accountId: string) => {
+  const handleVerify = (accountId: string) => {
     setProcessingId(accountId);
-    try {
-      await updateDoc(doc(db, "accounts", accountId), {
-        isVerified: true
+    const docRef = doc(db, "accounts", accountId);
+    const updateData = { isVerified: true };
+
+    updateDoc(docRef, updateData)
+      .then(() => {
+        toast({ title: "Success", description: "Account verified and published!" });
+      })
+      .catch(async (error) => {
+        const permissionError = new FirestorePermissionError({
+          path: docRef.path,
+          operation: 'update',
+          requestResourceData: updateData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      })
+      .finally(() => {
+        setProcessingId(null);
       });
-      toast({ title: "Success", description: "Account verified and published!" });
-    } catch (e: any) {
-      toast({ variant: "destructive", title: "Update failed", description: e.message });
-    } finally {
-      setProcessingId(null);
-    }
   };
 
-  const handleDelete = async (accountId: string) => {
-    if (!confirm("Are you sure you want to delete this listing?")) return;
+  const handleDelete = (accountId: string) => {
+    // We remove confirm() here because it can be blocked in some embedded browsers/previews
     setProcessingId(accountId);
-    try {
-      await deleteDoc(doc(db, "accounts", accountId));
-      toast({ title: "Success", description: "Listing deleted." });
-    } catch (e: any) {
-      toast({ variant: "destructive", title: "Delete failed", description: e.message });
-    } finally {
-      setProcessingId(null);
-    }
+    const docRef = doc(db, "accounts", accountId);
+    
+    deleteDoc(docRef)
+      .then(() => {
+        toast({ title: "Success", description: "Listing removed successfully." });
+      })
+      .catch(async (error) => {
+        const permissionError = new FirestorePermissionError({
+          path: docRef.path,
+          operation: 'delete',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      })
+      .finally(() => {
+        setProcessingId(null);
+      });
   };
 
   if (authLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>;
