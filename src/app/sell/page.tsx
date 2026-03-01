@@ -1,7 +1,6 @@
-
 "use client"
 
-import { useState, useRef } from "react"
+import { useState } from "react"
 import { collection, addDoc, serverTimestamp } from "firebase/firestore"
 import { signInWithPopup, GoogleAuthProvider } from "firebase/auth"
 import { useFirestore, useAuth, useUser } from "@/firebase"
@@ -19,6 +18,8 @@ import Image from "next/image"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { errorEmitter } from "@/firebase/error-emitter"
 import { FirestorePermissionError } from "@/firebase/errors"
+
+const IMGBB_API_KEY = "c59369bd9e7857dc2fe16f582162b55";
 
 export default function SellPage() {
   const router = useRouter()
@@ -69,13 +70,21 @@ export default function SellPage() {
     setImageFiles(prev => prev.filter((_, i) => i !== index))
   }
 
-  const fileToBase64 = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = error => reject(error);
+  const uploadToImgBB = async (file: File): Promise<string> => {
+    const formData = new FormData();
+    formData.append('image', file);
+    
+    const response = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
+      method: 'POST',
+      body: formData,
     });
+    
+    const data = await response.json();
+    if (data.success) {
+      return data.data.url;
+    } else {
+      throw new Error(data.error?.message || 'Image upload failed');
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -94,9 +103,11 @@ export default function SellPage() {
     const formData = new FormData(e.currentTarget);
     
     try {
-      // Convert all selected files to Base64 strings for free plan storage
-      const base64Images = await Promise.all(imageFiles.map(file => fileToBase64(file)));
+      // Step 1: Upload images to ImgBB
+      toast({ title: "Uploading images...", description: "Please wait while we process your screenshots." });
+      const imageUrls = await Promise.all(imageFiles.map(file => uploadToImgBB(file)));
 
+      // Step 2: Save listing to Firestore
       const accountData = {
         gameName: formData.get('game') as string,
         title: formData.get('title') as string,
@@ -105,7 +116,7 @@ export default function SellPage() {
         rank: formData.get('rank') as string,
         loginType: formData.get('loginType') as string,
         description: formData.get('description') as string,
-        images: base64Images, 
+        images: imageUrls, 
         sellerName: user.displayName || "Anonymous Seller",
         sellerId: user.uid,
         isVerified: false,
@@ -114,7 +125,7 @@ export default function SellPage() {
 
       addDoc(collection(db, "accounts"), accountData)
         .then(() => {
-          toast({ title: "Listing created!", description: "Your account is now live in the marketplace." });
+          toast({ title: "Listing created!", description: "Your account is pending verification and will be live soon." });
           router.push("/");
         })
         .catch(async (error) => {
@@ -126,9 +137,9 @@ export default function SellPage() {
           errorEmitter.emit('permission-error', permissionError);
           setIsSubmitting(false);
         });
-    } catch (err) {
-      console.error("Image processing error:", err);
-      toast({ title: "Error", description: "Failed to process images.", variant: "destructive" });
+    } catch (err: any) {
+      console.error("Upload error:", err);
+      toast({ title: "Upload failed", description: err.message || "Failed to upload images to server.", variant: "destructive" });
       setIsSubmitting(false);
     }
   }
@@ -228,7 +239,7 @@ export default function SellPage() {
                           </label>
                         )}
                       </div>
-                      <p className="text-[10px] text-muted-foreground italic">Note: High resolution images will be stored in your free database.</p>
+                      <p className="text-[10px] text-muted-foreground italic">Note: Images will be hosted securely on ImgBB.</p>
                     </div>
                     <div className="pt-4">
                       <Alert className="border-secondary/50 bg-secondary/5">
@@ -245,7 +256,11 @@ export default function SellPage() {
                       </Alert>
                     </div>
                     <Button type="submit" disabled={isSubmitting} className="w-full py-6 bg-primary text-primary-foreground text-lg font-bold glow-green">
-                      {isSubmitting ? "Processing Images..." : "List Account Now"}
+                      {isSubmitting ? (
+                        <span className="flex items-center gap-2">
+                          <Loader2 className="h-5 w-5 animate-spin" /> Processing Uploads...
+                        </span>
+                      ) : "List Account Now"}
                     </Button>
                   </form>
                 </CardContent>

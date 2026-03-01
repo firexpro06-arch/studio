@@ -1,21 +1,20 @@
+"use client"
 
-'use client';
-
-import { useMemo, useState } from "react";
-import { collection, query, orderBy, doc, updateDoc, deleteDoc } from "firebase/firestore";
-import { useFirestore, useCollection, useUser, useAuth } from "@/firebase";
-import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
-import { Navbar } from "@/components/navbar";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { CheckCircle, Trash2, ShieldAlert, Loader2, ExternalLink, Key, LogIn } from "lucide-react";
-import { toast } from "@/hooks/use-toast";
-import Image from "next/image";
-import Link from "next/link";
-import { GameAccount } from "@/types";
-import { errorEmitter } from "@/firebase/error-emitter";
-import { FirestorePermissionError } from "@/firebase/errors";
+import { useMemo, useState } from "react"
+import { collection, query, orderBy, doc, updateDoc, deleteDoc } from "firebase/firestore"
+import { useFirestore, useCollection, useUser, useAuth } from "@/firebase"
+import { signInWithPopup, GoogleAuthProvider } from "firebase/auth"
+import { Navbar } from "@/components/navbar"
+import { Card, CardContent } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { CheckCircle, Trash2, ShieldAlert, Loader2, ExternalLink, Key, LogIn } from "lucide-react"
+import { toast } from "@/hooks/use-toast"
+import Image from "next/image"
+import Link from "next/link"
+import { GameAccount } from "@/types"
+import { errorEmitter } from "@/firebase/error-emitter"
+import { FirestorePermissionError } from "@/firebase/errors"
 
 // Authorized admin email
 const ADMIN_EMAIL = "didifixing36@gmail.com"; 
@@ -65,7 +64,12 @@ export default function AdminPanel() {
   };
 
   const handleDelete = (accountId: string) => {
-    // We remove confirm() here because it can be blocked in some embedded browsers/previews
+    // Only authorized admin can perform this
+    if (user?.email !== ADMIN_EMAIL) {
+      toast({ variant: "destructive", title: "Access Denied", description: "You are not authorized." });
+      return;
+    }
+
     setProcessingId(accountId);
     const docRef = doc(db, "accounts", accountId);
     
@@ -98,13 +102,13 @@ export default function AdminPanel() {
         <div className="text-center space-y-2">
           <h1 className="text-3xl font-bold">Admin Access Restricted</h1>
           <p className="text-muted-foreground max-w-md">
-            This panel is restricted. 
+            This panel is restricted to the site owner. 
             {user ? (
               <span className="block mt-2 text-destructive font-bold">
-                Logged in as: {user.email}. This email is not authorized.
+                Logged in as: {user.email}. Unauthorized.
               </span>
             ) : (
-              <span className="block mt-2">Please sign in with the admin account to continue.</span>
+              <span className="block mt-2">Please sign in with the admin account.</span>
             )}
           </p>
         </div>
@@ -149,7 +153,6 @@ export default function AdminPanel() {
                           alt={account.title} 
                           fill 
                           className="object-cover"
-                          unoptimized={account.images[0].startsWith('data:')}
                         />
                       ) : (
                         <div className="flex items-center justify-center h-full text-muted-foreground text-xs">No Image</div>
