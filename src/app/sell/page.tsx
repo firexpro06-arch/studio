@@ -20,7 +20,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { errorEmitter } from "@/firebase/error-emitter"
 import { FirestorePermissionError } from "@/firebase/errors"
 
-// Updated ImgBB API Key provided by user
+// Verified ImgBB API Key
 const IMGBB_API_KEY = "29a3d5b0ae83852607904fb14355084d";
 
 export default function SellPage() {
@@ -74,7 +74,7 @@ export default function SellPage() {
     const formData = new FormData();
     formData.append('image', file);
     
-    // Using query parameter for API key as it's the most reliable for ImgBB v1 API
+    // Key passed as query parameter for maximum compatibility with ImgBB v1 API
     const response = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY.trim()}`, {
       method: 'POST',
       body: formData,

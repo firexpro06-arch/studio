@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useMemo, useState } from "react"
@@ -64,7 +65,6 @@ export default function AdminPanel() {
   };
 
   const handleDelete = (accountId: string) => {
-    // Only authorized admin can perform this
     if (user?.email !== ADMIN_EMAIL) {
       toast({ variant: "destructive", title: "Access Denied", description: "You are not authorized." });
       return;
@@ -153,6 +153,7 @@ export default function AdminPanel() {
                           alt={account.title} 
                           fill 
                           className="object-cover"
+                          unoptimized={account.images[0].startsWith('data:')}
                         />
                       ) : (
                         <div className="flex items-center justify-center h-full text-muted-foreground text-xs">No Image</div>
