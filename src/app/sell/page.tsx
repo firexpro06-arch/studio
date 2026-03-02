@@ -20,8 +20,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { errorEmitter } from "@/firebase/error-emitter"
 import { FirestorePermissionError } from "@/firebase/errors"
 
-// Verified ImgBB API Key provided by user
-const IMGBB_API_KEY = "c59369bd9e7857dc2fe16f582162b55";
+// Updated ImgBB API Key provided by user
+const IMGBB_API_KEY = "29a3d5b0ae83852607904fb14355084d";
 
 export default function SellPage() {
   const router = useRouter()
@@ -74,6 +74,7 @@ export default function SellPage() {
     const formData = new FormData();
     formData.append('image', file);
     
+    // Using query parameter for API key as it's the most reliable for ImgBB v1 API
     const response = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY.trim()}`, {
       method: 'POST',
       body: formData,
@@ -101,7 +102,8 @@ export default function SellPage() {
     }
 
     setIsSubmitting(true)
-    const formData = new FormData(e.currentTarget);
+    const formElement = e.currentTarget;
+    const formData = new FormData(formElement);
     
     try {
       toast({ title: "Processing...", description: "Uploading images and saving your listing." });
@@ -142,7 +144,7 @@ export default function SellPage() {
           setIsSubmitting(false);
         });
     } catch (err: any) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: "Upload Error", description: err.message, variant: "destructive" });
       setIsSubmitting(false);
     }
   }
