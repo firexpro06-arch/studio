@@ -20,7 +20,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { errorEmitter } from "@/firebase/error-emitter"
 import { FirestorePermissionError } from "@/firebase/errors"
 
-// Verified ImgBB API Key
+// Verified ImgBB API Key provided by user
 const IMGBB_API_KEY = "c59369bd9e7857dc2fe16f582162b55";
 
 export default function SellPage() {
@@ -74,7 +74,6 @@ export default function SellPage() {
     const formData = new FormData();
     formData.append('image', file);
     
-    // Passing API key in query params as per ImgBB documentation for best compatibility
     const response = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY.trim()}`, {
       method: 'POST',
       body: formData,
@@ -105,16 +104,14 @@ export default function SellPage() {
     const formData = new FormData(e.currentTarget);
     
     try {
-      toast({ title: "Uploading images...", description: "Please wait while we process your screenshots." });
+      toast({ title: "Processing...", description: "Uploading images and saving your listing." });
       
-      // Step 1: Upload images to ImgBB sequentially to avoid rate limits
       const imageUrls: string[] = [];
       for (const file of imageFiles) {
         const url = await uploadToImgBB(file);
         imageUrls.push(url);
       }
 
-      // Step 2: Save listing to Firestore
       const accountData = {
         gameName: formData.get('game') as string,
         title: formData.get('title') as string,
@@ -132,7 +129,7 @@ export default function SellPage() {
 
       addDoc(collection(db, "accounts"), accountData)
         .then(() => {
-          toast({ title: "Listing created!", description: "Your account is pending verification and will be live soon." });
+          toast({ title: "Success!", description: "Your listing is pending approval." });
           router.push("/");
         })
         .catch(async (error) => {
@@ -145,7 +142,7 @@ export default function SellPage() {
           setIsSubmitting(false);
         });
     } catch (err: any) {
-      toast({ title: "Upload failed", description: err.message, variant: "destructive" });
+      toast({ title: "Error", description: err.message, variant: "destructive" });
       setIsSubmitting(false);
     }
   }
@@ -160,12 +157,12 @@ export default function SellPage() {
         {!user ? (
           <Card className="border-primary/20 text-center p-12">
             <CardHeader>
-              <CardTitle className="text-3xl font-bold">Start Selling Today</CardTitle>
+              <CardTitle className="text-3xl font-bold">Sell Your Account</CardTitle>
               <CardDescription>Sign in with Google to list your gaming accounts securely.</CardDescription>
             </CardHeader>
             <CardContent>
               <Button onClick={handleLogin} size="lg" className="bg-primary hover:bg-primary/90 glow-green">
-                <LogIn className="mr-2 h-5 w-5" /> Sign in to Marketplace
+                <LogIn className="mr-2 h-5 w-5" /> Sign in to Get Started
               </Button>
             </CardContent>
           </Card>
@@ -174,8 +171,8 @@ export default function SellPage() {
             <div className="lg:col-span-2 space-y-6">
               <Card className="border-primary/20 gaming-card-gradient">
                 <CardHeader>
-                  <CardTitle className="text-2xl font-bold font-headline">Sell Your Account</CardTitle>
-                  <CardDescription>Logged in as {user.displayName}</CardDescription>
+                  <CardTitle className="text-2xl font-bold font-headline">New Listing</CardTitle>
+                  <CardDescription>Enter your account details for verification.</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={handleSubmit} className="space-y-6">
@@ -225,11 +222,11 @@ export default function SellPage() {
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="description">Account Description</Label>
-                      <Textarea name="description" placeholder="Describe skins, items, etc..." className="min-h-[120px] bg-background" required />
+                      <Label htmlFor="description">Description</Label>
+                      <Textarea name="description" placeholder="Skins, items, characters..." className="min-h-[120px] bg-background" required />
                     </div>
                     <div className="space-y-4">
-                      <Label>Account Screenshots ({previews.length}/10)</Label>
+                      <Label>Screenshots ({previews.length}/10)</Label>
                       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
                         {previews.map((src, idx) => (
                           <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-border group bg-muted">
@@ -240,31 +237,16 @@ export default function SellPage() {
                         {previews.length < 10 && (
                           <label className="aspect-square flex flex-col items-center justify-center border-2 border-dashed border-primary/30 rounded-lg cursor-pointer hover:bg-primary/5">
                             <ImagePlus className="h-6 w-6 text-primary mb-1" />
-                            <span className="text-[10px] uppercase font-bold text-muted-foreground">Add Images</span>
+                            <span className="text-[10px] uppercase font-bold text-muted-foreground">Add</span>
                             <input type="file" className="hidden" accept="image/*" multiple onChange={handleImageChange} />
                           </label>
                         )}
                       </div>
-                      <p className="text-[10px] text-muted-foreground italic">Note: Images will be hosted securely on ImgBB.</p>
-                    </div>
-                    <div className="pt-4">
-                      <Alert className="border-secondary/50 bg-secondary/5">
-                        <ShieldAlert className="h-5 w-5 text-secondary" />
-                        <AlertTitle className="font-bold text-secondary mb-2">Security & Middleman Policy</AlertTitle>
-                        <AlertDescription>
-                          <ul className="space-y-1 text-xs">
-                            <li>1. Official Middleman Only via WhatsApp button.</li>
-                            <li>2. Video Proof during login is mandatory.</li>
-                            <li>3. Only verified badges are 100% safe.</li>
-                            <li>4. Scam attempts result in permanent ban.</li>
-                          </ul>
-                        </AlertDescription>
-                      </Alert>
                     </div>
                     <Button type="submit" disabled={isSubmitting} className="w-full py-6 bg-primary text-primary-foreground text-lg font-bold glow-green">
                       {isSubmitting ? (
                         <span className="flex items-center gap-2">
-                          <Loader2 className="h-5 w-5 animate-spin" /> Processing Uploads...
+                          <Loader2 className="h-5 w-5 animate-spin" /> Listing...
                         </span>
                       ) : "List Account Now"}
                     </Button>
@@ -274,11 +256,11 @@ export default function SellPage() {
             </div>
             <div className="space-y-6">
               <Card className="bg-primary/5 border-primary/20 h-fit">
-                <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><ShieldCheck className="h-5 w-5 text-primary" />Seller Rules</CardTitle></CardHeader>
-                <CardContent className="space-y-4 text-sm">
-                  <div className="flex gap-3"><CheckCircle2 className="h-4 w-4 text-primary shrink-0" /><p>Fake details lead to a permanent ban.</p></div>
-                  <div className="flex gap-3"><CheckCircle2 className="h-4 w-4 text-primary shrink-0" /><p>Upload clear screenshots of the vault.</p></div>
-                  <div className="flex gap-3"><CheckCircle2 className="h-4 w-4 text-primary shrink-0" /><p>Price must be market competitive.</p></div>
+                <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><ShieldCheck className="h-5 w-5 text-primary" />Seller Guide</CardTitle></CardHeader>
+                <CardContent className="space-y-4 text-sm text-muted-foreground">
+                  <p>• Only provide real account screenshots.</p>
+                  <p>• Listings are vetted by Vijay Gaming.</p>
+                  <p>• Fake details result in permanent bans.</p>
                 </CardContent>
               </Card>
             </div>

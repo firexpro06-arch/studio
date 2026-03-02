@@ -33,11 +33,10 @@ export function useCollection<T = DocumentData>(query: Query<T> | null) {
         setLoading(false);
         setError(null);
       },
-      async (serverError) => {
-        // Fallback for path identification
-        const path = (query as any)._query?.path?.segments?.join('/') || 'accounts';
+      (serverError) => {
+        // Fallback to 'accounts' path as it's the primary collection
         const permissionError = new FirestorePermissionError({
-          path: path,
+          path: 'accounts',
           operation: 'list',
         });
         errorEmitter.emit('permission-error', permissionError);
